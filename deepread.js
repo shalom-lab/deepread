@@ -3609,7 +3609,7 @@ DeepRead = {
 		const byline = name && authors.length > 1 ? name + " et al." : name;
 		const journal = item.getField("journalAbbreviation") || item.getField("publicationTitle");
 		const year = String(item.getField("year") || item.getField("date")).match(/\d{4}/)?.[0];
-		return [[byline, journal].filter(Boolean).join("_"), year, "DeepRead"].filter(Boolean).join("——");
+		return [byline, journal, year, "DeepRead"].filter(Boolean).join("_");
 	},
 
 	async _syncReadingNote(key) {

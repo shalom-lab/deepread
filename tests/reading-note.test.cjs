@@ -37,8 +37,8 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	await Promise.all([DeepRead.setReadingNoteSync(true), DeepRead.saveChatHistory("17")]);
 	assert.equal(parent.getNotes().length, 1);
 	const synced = items.get(parent.getNotes()[0]);
-	assert.match(synced.html, /<h1>Wang et al\._Nature——2025——DeepRead<\/h1>.*First question.*Updated:/s);
-	synced.html = "<h1>DeepRead Reading (Auto-sync)</h1>";
+	assert.match(synced.html, /<h1>Wang et al\._Nature_2025_DeepRead<\/h1>.*First question.*Updated:/s);
+	synced.html = "<h1>Wang et al._Nature——2025——DeepRead</h1>";
 	DeepRead._currentChatDiv = null;
 	await DeepRead.handleSaveAsNote(parent, null, [0]);
 	const manual = items.get(parent.getNotes()[1]);
@@ -47,7 +47,7 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	history.push({ role: "assistant", content: "New answer" });
 	await DeepRead.saveChatHistory("17");
 	assert.match(synced.html, /First question.*New answer/s);
-	assert.match(synced.html, /Wang et al\._Nature——2025——DeepRead/);
+	assert.match(synced.html, /<h1>Wang et al\._Nature_2025_DeepRead<\/h1>/);
 	assert.equal(parent.getNotes().length, 2);
 	DeepRead.setReadingNoteSync(false);
 	DeepRead.chatHistory.set("17", []);
@@ -68,9 +68,9 @@ test("reading note titles handle institutions, editors, abbreviated journals and
 		getField: key => ({ publicationTitle: "Full Journal Title", journalAbbreviation: "J Abbr", date: "March 1889" })[key] || "",
 		getCreatorsJSON: () => [{ creatorType: "editor", lastName: "Smith" }, { creatorType: "author", name: "WHO" }]
 	};
-	assert.equal(DeepRead._readingNoteTitle(item), "WHO_J Abbr——1889——DeepRead");
+	assert.equal(DeepRead._readingNoteTitle(item), "WHO_J Abbr_1889_DeepRead");
 	item.getCreatorsJSON = () => [];
-	assert.equal(DeepRead._readingNoteTitle(item), "J Abbr——1889——DeepRead");
+	assert.equal(DeepRead._readingNoteTitle(item), "J Abbr_1889_DeepRead");
 	item.getField = () => "";
 	assert.equal(DeepRead._readingNoteTitle(item), "DeepRead");
 });
