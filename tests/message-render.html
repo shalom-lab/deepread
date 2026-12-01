@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reading conversation rendering in XHTML and HTML</title>
+<output id="result">Running</output>
+<script src="../vendor/marked/marked.umd.js"></script>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../deepread.js"></script>
+<script>
+try {
+	const xml = new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"><body/></html>', "application/xhtml+xml");
+	const content = "First line  \nSecond &copy;\n\n---\n\n| A | B |\n|---|---|\n| a | b |\n\n" +
+		"[paper](https://example.org/?a=1&b=2) and $x^2$ and `<br>`";
+	function check(ok, detail) { if (!ok) throw Error(detail); }
+	for (const doc of [xml, document]) {
+		const body = DeepRead._renderMessageBody({ role: "assistant", content }, doc);
+		check(body.querySelector("p br") && body.querySelector("hr"), "line break or separator missing");
+		check(body.querySelector("table td") && body.querySelector(".katex") && body.querySelector("code").textContent === "<br>", "rich formatting lost");
+		check(body.querySelector("a").getAttribute("href") === "https://example.org/?a=1&b=2" && body.textContent.includes("©"), "entity decoding error");
+		check(body.firstElementChild.ownerDocument === doc, "wrong document");
+	}
+	DeepRead.log = () => {};
+	DeepRead._markdownToHTML = () => { throw Error("simulated render failure"); };
+	const fallback = DeepRead._renderMessageBody({ role: "assistant", content }, xml);
+	check(fallback.textContent === content && !fallback.childElementCount, "lost original reply on failure");
+	document.querySelector("#result").textContent = "PASS";
+} catch (e) { document.querySelector("#result").textContent = "FAIL " + e.message; }
+</script>

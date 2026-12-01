@@ -2738,7 +2738,10 @@ DeepRead = {
 			}, 300);
 		} catch (error) {
 			this.log(`Failed to render ItemPane: ${error.message}`);
-			pane.innerHTML = `<div style="padding: 10px; color: red;">${this.getString("render-error")}: ${this._escapeHTML(error.message)}</div>`;
+			const notice = pane.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml", "div");
+			notice.style.cssText = "padding:10px;color:red";
+			notice.textContent = this.getString("render-error") + ": " + error.message;
+			pane.replaceChildren(notice);
 		}
 	},
 
@@ -2966,20 +2969,29 @@ DeepRead = {
 	},
 
 	_renderMessageBody(msg, doc) {
-		const contentDiv = doc.createElement("div");
+		const contentDiv = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
 		contentDiv.className = "deepread-msg-content";
+		let plainText = msg.role !== "assistant";
 		if (msg.role === "assistant") {
-			this._injectKatexAssets(doc);
-			this._ensureMarked(doc);
-			contentDiv.innerHTML = this._markdownToHTML(msg.content);
-		} else {
-			contentDiv.textContent = msg.content;
+			try {
+				this._injectKatexAssets(doc);
+				this._ensureMarked(doc);
+				// Marked emits HTML, including void elements and named entities.
+				// Parse in an HTML template even when the destination is Zotero's XHTML pane.
+				const template = doc.implementation.createHTMLDocument("").createElement("template");
+				template.innerHTML = this._markdownToHTML(msg.content);
+				contentDiv.appendChild(doc.importNode(template.content, true));
+			} catch (error) {
+				plainText = true;
+				this.log("Markdown display failed: " + error.message);
+			}
 		}
+		if (plainText) contentDiv.textContent = msg.content;
 		contentDiv.style.cssText = `
 			padding: 8px 10px 10px;
 			font-size: 12px;
 			line-height: 1.55;
-			white-space: ${msg.role === "assistant" ? "normal" : "pre-wrap"};
+			white-space: ${plainText ? "pre-wrap" : "normal"};
 			word-wrap: break-word;
 			overflow-wrap: anywhere;
 			word-break: break-word;

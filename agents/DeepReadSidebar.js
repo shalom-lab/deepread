@@ -134,7 +134,8 @@
 			const fold = this._mk(doc, "button", "border:none;background:transparent;padding:0;width:36px;height:36px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;");
 			fold.type = "button";
 			fold.setAttribute("data-act", "collapse");
-			fold.innerHTML = this._brainSvg();
+			const iconNode = markup => doc.importNode(new window.DOMParser().parseFromString(markup, "image/svg+xml").documentElement, true);
+			fold.appendChild(iconNode(this._brainSvg()));
 			fold.title = this._t("展开 / 收成大脑", "Expand / collapse to logo");
 			head.appendChild(fold);
 			const title = this._mk(doc, "strong", "flex:1;font-size:13px;color:#5744e6;", "DeepRead");
@@ -155,7 +156,7 @@
 			};
 			const minBtn = mkTool("min", "–", this._t("缩到最小", "Minimize to the logo"));
 			const setBtn = mkTool("settings", "", this._t("设置", "Settings"));
-			setBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:middle"><path d="M3 6h3m5 0h6M3 14h7m5 0h2"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg>';
+			setBtn.appendChild(iconNode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:middle"><path d="M3 6h3m5 0h6M3 14h7m5 0h2"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg>'));
 			tools.appendChild(setBtn);
 			tools.appendChild(minBtn);
 			head.appendChild(tools);
