@@ -83,6 +83,10 @@
 	</groupbox>
 
 	<groupbox>
+		<checkbox id="deepread-sync-reading-note" native="true" data-l10n-id="deepread-pref-sync-reading-note"
+			preference="extensions.deepread.reading.syncNote"
+			oncommand="Zotero.DeepRead.setReadingNoteSync(this.checked)" />
+		<html:small data-l10n-id="deepread-pref-sync-reading-note-help" />
 		<checkbox id="deepread-sidebar-enabled" native="true"
 			label="显示常驻侧栏（可拖动、可折叠；多选也可用）"
 			preference="extensions.deepread.sidebar.enabled"

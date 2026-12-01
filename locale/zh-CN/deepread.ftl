@@ -55,3 +55,6 @@ deepread-pref-tools-schema = 查看参数定义
 deepread-pref-tools-args = 测试参数（JSON）
 deepread-pref-tools-test = 测试所选工具
 deepread-pref-tools-refresh = 刷新清单
+deepread-pref-sync-reading-note =
+    .label = 自动将单条目辅助阅读对话同步为子笔记
+deepread-pref-sync-reading-note-help = 对话变动时更新同一篇笔记，删除消息也会同步。要单独保留某些消息，可使用“存为笔记”。

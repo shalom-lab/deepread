@@ -55,3 +55,6 @@ deepread-pref-tools-schema = Parameter schema
 deepread-pref-tools-args = Test arguments (JSON)
 deepread-pref-tools-test = Test selected tool
 deepread-pref-tools-refresh = Refresh list
+deepread-pref-sync-reading-note =
+    .label = Automatically sync the item’s reading conversation to a child note
+deepread-pref-sync-reading-note-help = Each conversation change updates the same note, including message deletions. Use “Save as note” to keep a separate copy.

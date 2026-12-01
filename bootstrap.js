@@ -104,6 +104,7 @@ async function shutdown() {
 		DeepRead.unregisterItemPane();
 		DeepRead.removeFromAllWindows();
 		await DeepRead.saveChatHistory();
+		await Promise.all(DeepRead._readingNoteWrites.values());
 		if (DeepRead.SidebarChat && typeof DeepRead.SidebarChat.save === "function") {
 			await DeepRead.SidebarChat.save();
 		}

@@ -22,6 +22,8 @@ try {
 	const edge = host.querySelector("[data-resize='e']");
 	const isCollapsed = () => prefs.get("extensions.deepread.sidebar.collapsed");
 	function check(condition, msg) { if (!condition) throw Error(msg); }
+	const settings = head.querySelector("[data-act='settings']");
+	check(settings.querySelector("svg") && settings.nextElementSibling === min && !min.nextElementSibling, "title bar button order");
 	function pointer(target, type, x, y, id = 1) {
 		const ev = new PointerEvent(type, {
 			pointerId: id, isPrimary: true, button: 0, bubbles: true, cancelable: true, clientX: x, clientY: y

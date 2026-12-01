@@ -10,6 +10,7 @@ DeepRead = {
 	initialized: false,
 	provider: null,
 	chatHistory: new Map(),
+	_readingNoteWrites: new Map(),
 	ToolRegistry: Object.create(null),
 	// Built-in scripts register their descriptors before Store.open() syncs the catalog.
 	registerTool(tool) {
@@ -258,7 +259,7 @@ DeepRead = {
 	 * 组装 Zotero 富文本笔记：HTML 排版 + 可折叠 Markdown 原文（便于复制/以后提取）
 	 * 说明：Zotero 笔记会剥离 JS，无法做真正的一键复制或 HTML/MD 动态切换。
 	 */
-	_buildDeepReadNoteHTML({ noteTitle, itemTitle, markdown }) {
+	_buildDeepReadNoteHTML({ noteTitle, itemTitle, markdown, footer }) {
 		const md = String(markdown || "");
 		const htmlBody = this._markdownToHTML(md);
 		const escapedMd = this._escapeHTML(md);
@@ -276,6 +277,7 @@ DeepRead = {
 			`<summary><strong>${summary}</strong></summary>` +
 			`<pre class="deepread-md-source" data-deepread-md="1" style="white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;">${escapedMd}</pre>` +
 			`</details>` +
+			(footer ? `<p><em>${this._escapeHTML(footer)}</em></p>` : "") +
 			`</div>`
 		);
 	},
@@ -1264,6 +1266,9 @@ DeepRead = {
 				this._setPref("extensions.deepread.sidebar.enabled", true);
 			}
 
+			if (this._pref("extensions.deepread.reading.syncNote", null) === null) {
+				this._setPref("extensions.deepread.reading.syncNote", false);
+			}
 			for (const provider of Object.keys(this.PROVIDER_MODELS)) {
 				const key = `extensions.deepread.${provider}.models`;
 				if (Zotero.Prefs.get(key, true) == null) {
@@ -3562,6 +3567,54 @@ DeepRead = {
 	// ──────────────────────────────────────────────
 	// 存为 Zotero 笔记
 	// ──────────────────────────────────────────────
+	_readingNoteMarkdown(messages) {
+		return messages.filter(Boolean).map(msg => {
+			const label = msg.role === "user" ? this.getString("role-user") : "AI";
+			return `**${label}**\n\n${msg.content}`;
+		}).join("\n\n---\n\n");
+	},
+
+	setReadingNoteSync(enabled) {
+		this._setPref("extensions.deepread.reading.syncNote", !!enabled);
+		const key = this._currentChatDiv?.getAttribute("data-top-item-id");
+		if (enabled && key && this.chatHistory.has(key)) return this._queueReadingNote(key);
+	},
+
+	_queueReadingNote(key) {
+		const pending = this._readingNoteWrites;
+		const previous = pending.get(key) || Promise.resolve();
+		const next = previous.then(() => this._syncReadingNote(key))
+			.catch(error => this.log("Reading note sync failed: " + error.message))
+			.finally(() => { if (pending.get(key) === next) pending.delete(key); });
+		pending.set(key, next);
+		return next;
+	},
+
+	async _syncReadingNote(key) {
+		if (!this._pref("extensions.deepread.reading.syncNote", false)) return;
+		const parent = Zotero.Items.get(Number(key));
+		if (!parent?.isRegularItem() || parent.deleted || !Zotero.Libraries.get(parent.libraryID)?.editable) return;
+		const tag = "DeepRead/AutoSync";
+		let note = parent.getNotes().map(id => Zotero.Items.get(id)).find(n => n && !n.deleted && n.hasTag(tag));
+		const history = this.chatHistory.get(key);
+		if (!history || (!history.length && !note)) return;
+		if (!note) {
+			note = new Zotero.Item("note");
+			note.libraryID = parent.libraryID;
+			note.parentID = parent.id;
+			note.addTag(tag, 1);
+		}
+		const zh = this._locale === "zh";
+		const html = this._buildDeepReadNoteHTML({
+			noteTitle: zh ? "DeepRead 辅助阅读（自动同步）" : "DeepRead Reading (Auto-sync)",
+			itemTitle: parent.getField("title"),
+			markdown: this._readingNoteMarkdown(history),
+			footer: (zh ? "更新时间：" : "Updated: ") + new Date().toLocaleString(zh ? "zh-CN" : "en-US")
+		});
+		note.setNote(html);
+		await note.saveTx();
+	},
+
 	async handleSaveAsNote(item, chatDiv, singleIndices) {
 		const topItem = this._getTopLevelItem(item);
 		const doc = chatDiv ? chatDiv.ownerDocument : (this._currentChatDiv ? this._currentChatDiv.ownerDocument : null);
@@ -3585,16 +3638,7 @@ DeepRead = {
 		}
 
 		const history = this.chatHistory.get(this._getHistoryKey(topItem)) || [];
-		const markdown = checked
-			.sort((a, b) => a - b)
-			.map(idx => {
-				const msg = history[idx];
-				if (!msg) return "";
-				const roleLabel = msg.role === "user" ? `**${this.getString("role-user")}**` : "**AI**";
-				return `${roleLabel}\n\n${msg.content}`;
-			})
-			.filter(Boolean)
-			.join("\n\n---\n\n");
+		const markdown = this._readingNoteMarkdown(checked.sort((a, b) => a - b).map(idx => history[idx]));
 
 		const now = new Date();
 		const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -3764,7 +3808,12 @@ DeepRead = {
 	},
 
 	saveChatHistory(key) {
-		return this.Store.saveHistory(this.chatHistory, key).catch(e => this.storageError(e));
+		const saved = this.Store.saveHistory(this.chatHistory, key);
+		return saved.then(() => {
+			if (key !== undefined && this._pref("extensions.deepread.reading.syncNote", false)) {
+				return this._queueReadingNote(key);
+			}
+		}).catch(e => this.storageError(e));
 	},
 
 	addToWindow(window) {

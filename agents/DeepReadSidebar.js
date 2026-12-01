@@ -148,14 +148,16 @@
 				b.setAttribute("data-act", act);
 				b.textContent = glyph;
 				b.title = tip;
+				b.setAttribute("aria-label", tip);
 				b.addEventListener("mouseenter", () => { b.style.background = "#f4f4f5"; b.style.color = "#5744e6"; });
 				b.addEventListener("mouseleave", () => { b.style.background = "transparent"; b.style.color = "#52525b"; });
 				return b;
 			};
 			const minBtn = mkTool("min", "–", this._t("缩到最小", "Minimize to the logo"));
-			const setBtn = mkTool("settings", "⚙", this._t("设置", "Settings"));
-			tools.appendChild(minBtn);
+			const setBtn = mkTool("settings", "", this._t("设置", "Settings"));
+			setBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:middle"><path d="M3 6h3m5 0h6M3 14h7m5 0h2"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg>';
 			tools.appendChild(setBtn);
+			tools.appendChild(minBtn);
 			head.appendChild(tools);
 			minBtn.addEventListener("click", (e) => {
 				e.stopPropagation();
