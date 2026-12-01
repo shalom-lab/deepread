@@ -3602,6 +3602,16 @@ DeepRead = {
 		return next;
 	},
 
+	_readingNoteTitle(item) {
+		const authors = item.getCreatorsJSON().filter(c => c.creatorType === "author");
+		const first = authors[0];
+		const name = (first?.lastName || first?.name || first?.firstName || "").trim();
+		const byline = name && authors.length > 1 ? name + " et al." : name;
+		const journal = item.getField("journalAbbreviation") || item.getField("publicationTitle");
+		const year = String(item.getField("year") || item.getField("date")).match(/\d{4}/)?.[0];
+		return [[byline, journal].filter(Boolean).join("_"), year, "DeepRead"].filter(Boolean).join("——");
+	},
+
 	async _syncReadingNote(key) {
 		if (!this._pref("extensions.deepread.reading.syncNote", false)) return;
 		const parent = Zotero.Items.get(Number(key));
@@ -3618,7 +3628,7 @@ DeepRead = {
 		}
 		const zh = this._locale === "zh";
 		const html = this._buildDeepReadNoteHTML({
-			noteTitle: zh ? "DeepRead 辅助阅读（自动同步）" : "DeepRead Reading (Auto-sync)",
+			noteTitle: this._readingNoteTitle(parent),
 			itemTitle: parent.getField("title"),
 			markdown: this._readingNoteMarkdown(history),
 			footer: (zh ? "更新时间：" : "Updated: ") + new Date().toLocaleString(zh ? "zh-CN" : "en-US")

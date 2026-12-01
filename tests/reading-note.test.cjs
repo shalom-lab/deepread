@@ -7,7 +7,9 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	const prefs = new Map();
 	const library = { editable: true };
 	const parent = {
-		id: 17, libraryID: 1, isRegularItem: () => true, getField: () => "Paper",
+		id: 17, libraryID: 1, isRegularItem: () => true,
+		getField: key => ({ title: "Paper", publicationTitle: "Nature", year: "2025" })[key] || "",
+		getCreatorsJSON: () => [{ creatorType: "author", lastName: "Wang" }, { creatorType: "author", lastName: "Li" }],
 		getNotes: () => [...items.values()].filter(n => n.parentID === 17).map(n => n.id)
 	};
 	items.set(parent.id, parent);
@@ -35,7 +37,8 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	await Promise.all([DeepRead.setReadingNoteSync(true), DeepRead.saveChatHistory("17")]);
 	assert.equal(parent.getNotes().length, 1);
 	const synced = items.get(parent.getNotes()[0]);
-	assert.match(synced.html, /Auto-sync.*First question.*Updated:/s);
+	assert.match(synced.html, /<h1>Wang et al\._Nature——2025——DeepRead<\/h1>.*First question.*Updated:/s);
+	synced.html = "<h1>DeepRead Reading (Auto-sync)</h1>";
 	DeepRead._currentChatDiv = null;
 	await DeepRead.handleSaveAsNote(parent, null, [0]);
 	const manual = items.get(parent.getNotes()[1]);
@@ -44,6 +47,7 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	history.push({ role: "assistant", content: "New answer" });
 	await DeepRead.saveChatHistory("17");
 	assert.match(synced.html, /First question.*New answer/s);
+	assert.match(synced.html, /Wang et al\._Nature——2025——DeepRead/);
 	assert.equal(parent.getNotes().length, 2);
 	DeepRead.setReadingNoteSync(false);
 	DeepRead.chatHistory.set("17", []);
@@ -57,4 +61,16 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	await DeepRead.saveChatHistory("17");
 	assert.doesNotMatch(synced.html, /First question|New answer/);
 	assert.equal(manual.html, snapshot);
+});
+
+test("reading note titles handle institutions, editors, abbreviated journals and absent fields", () => {
+	const item = {
+		getField: key => ({ publicationTitle: "Full Journal Title", journalAbbreviation: "J Abbr", date: "March 1889" })[key] || "",
+		getCreatorsJSON: () => [{ creatorType: "editor", lastName: "Smith" }, { creatorType: "author", name: "WHO" }]
+	};
+	assert.equal(DeepRead._readingNoteTitle(item), "WHO_J Abbr——1889——DeepRead");
+	item.getCreatorsJSON = () => [];
+	assert.equal(DeepRead._readingNoteTitle(item), "J Abbr——1889——DeepRead");
+	item.getField = () => "";
+	assert.equal(DeepRead._readingNoteTitle(item), "DeepRead");
 });
