@@ -601,6 +601,15 @@ DeepRead = {
 						silent: true
 					});
 					md.use({
+						tokenizer: {
+							emStrong(src) {
+								// In Chinese prose a closing colon or bracket often touches the next word.
+								// Limit the exception to plain labels; Marked handles nested markup and escapes.
+								const label = /^\*\*(?![\s*])([^*\x60\\<>\[\]_\r\n]*[：:，,。；;！？）)】》」』”’])\*\*(?=\p{Script=Han})/u.exec(src);
+								if (!label) return false;
+								return { type: "strong", raw: label[0], text: label[1], tokens: this.lexer.inlineTokens(label[1]) };
+							}
+						},
 						renderer: {
 							html() { return ""; },
 							link({ href, title, tokens }) {

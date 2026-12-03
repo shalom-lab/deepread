@@ -17,6 +17,12 @@ try {
 		check(body.querySelector("table td") && body.querySelector(".katex") && body.querySelector("code").textContent === "<br>", "rich formatting lost");
 		check(body.querySelector("a").getAttribute("href") === "https://example.org/?a=1&b=2" && body.textContent.includes("©"), "entity decoding error");
 		check(body.firstElementChild.ownerDocument === doc, "wrong document");
+		const prose = "**作用：**限定病例。**局限：**这组数据。下一节 **Model（模型）**将介绍。研究使用**系统（CIDR）**中的数据。";
+		const sample = prose + " *斜体* \x60**代码：**原样\x60 \\*\\*转义：\\*\\*原样 **未闭合";
+		const reply = DeepRead._renderMessageBody({ role: "assistant", content: sample }, doc);
+		check(Array.from(reply.querySelectorAll("strong"), el => el.textContent).join("|") === "作用：|局限：|Model（模型）|系统（CIDR）", "Chinese emphasis boundaries");
+		check(reply.querySelector("em").textContent === "斜体" && reply.querySelector("code").textContent === "**代码：**原样", "italic or code changed");
+		check(reply.textContent.trimEnd().endsWith("**转义：**原样 **未闭合"), "literal stars changed");
 	}
 	DeepRead.log = () => {};
 	DeepRead._markdownToHTML = () => { throw Error("simulated render failure"); };
