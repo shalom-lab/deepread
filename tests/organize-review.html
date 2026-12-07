@@ -12,9 +12,10 @@
 	chat._busy = true;
 	const rows = [{ name: "File", detail: "old.pdf → paper.pdf" }, { name: "Title", detail: "Old → Official" }];
 	function check(value, message) { if (!value) throw Error(message); }
-	let result = chat._confirmPlan(rows);
+	let result = chat._confirmPlan(rows, new Map(), rows.length, ["No verified source for #42"]);
 	const card = document.querySelector(".plan");
 	check(card.textContent.includes("old.pdf → paper.pdf"), "missing change details");
+	check(card.textContent.includes("No verified source for #42"), "missing review notes");
 	const boxes = card.querySelectorAll("input");
 	const apply = card.querySelector(".btn-primary");
 	boxes[0].click();

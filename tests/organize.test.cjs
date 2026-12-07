@@ -230,6 +230,40 @@ test("floating Agent runs locally with MCP offline, rejects forged tool calls, a
 	assert.equal(pdf.attachmentFilename, "old.pdf");
 });
 
+test("stock organizer presents concrete changes on the first turn and writes only the selected row", async t => {
+	const { message, pdf, paper } = fixture(t);
+	message.content = side._normalizePresets([]).presets[0].prompt;
+	side._messages = [];
+	t.mock.method(DeepRead.ToolRuntime, "capture", () => ({ selection: message.selection, ts: message.ts }));
+	t.mock.method(side, "_loadTools", () => assert.fail("stock preset should go straight to native review"));
+	t.mock.method(side, "_confirmPlan", async rows => {
+		assert.equal(pdf.attachmentFilename, "old.pdf");
+		assert.equal(paper.getField("title"), "Original 1");
+		assert.ok(rows.some(r => r.detail.includes("old.pdf") && r.detail.includes("→")));
+		return rows.map(row => row.target === 2);
+	});
+	await side._send(message.content, null);
+	assert.equal(paper.getField("title"), "Original 1");
+	assert.notEqual(pdf.attachmentFilename, "old.pdf");
+	assert.equal(side._messages.at(-1).receipt, true);
+	assert.equal(side._messages.filter(m => m.role === "user").length, 1);
+});
+
+test("a text confirmation request gets a tool opportunity in the same turn, cancellation makes no changes", async t => {
+	const { message, pdf } = fixture(t);
+	side._messages = [message];
+	let requests = 0, cards = 0;
+	DeepRead.provider.chat = async () => ++requests === 1 ? { content: "请确认是否接受附件的新文件名" }
+		: { toolCalls: [{ id: "rename", name: organize.name, arguments: { kind: "attachments" } }] };
+	t.mock.method(side, "_confirmPlan", async () => { cards++; return null; });
+	await side._runTurn();
+	assert.equal(requests, 2);
+	assert.equal(cards, 1);
+	assert.match(side._messages.at(-1).content, /cancelled/);
+	assert.equal(pdf.attachmentFilename, "old.pdf");
+	assert.equal(side._messages.filter(m => m.role === "user").length, 1);
+});
+
 for (const name of ["Gemini", "OpenAI", "DeepSeek"]) {
 	test(name + " adapter publishes native schemas and decodes a planning call", async () => {
 		const toolName = organize.name;

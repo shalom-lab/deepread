@@ -9,6 +9,15 @@
 	if (typeof DeepRead === "undefined") return;
 
 	const ORGANIZE_ID = "builtin-organize";
+	const organizeZH = "请整理当前选中的 Zotero 条目。先核对选中范围；如果无法读取选区，请让我提供条目信息。用官方元数据核对标题，并按附件角色建议文件名。";
+	const organizeEN = "Review the selected Zotero items. Verify the selection first, or ask me for the items if it is unavailable. Check titles against official metadata and suggest filenames by attachment role. ";
+	const stockOrganize = [
+		organizeZH + "在审批卡列出原值、建议值、来源和把握度，我勾选后执行。",
+		organizeEN + "Show current values, proposed values, sources and confidence in the approval card.",
+		organizeZH + "逐项列出原值、建议值、来源和把握度，等我确认后再修改。",
+		organizeEN + "List each current value, proposed value, source and confidence. Wait for my confirmation before making changes."
+	];
+	const reviewInstruction = "For a requested edit with known targets and values, call the appropriate tool now to open the review card. The user approves there. Do not ask for a chat confirmation. For advice-only requests or missing inputs, answer or clarify instead. Report only actual tool results.";
 	const MAX_MESSAGES = 200;
 	const MAX_TOOL_ROUNDS = 4;
 	// Keep provider continuation data out of persisted chat text and other models' requests.
@@ -62,10 +71,7 @@
 			const builtin = {
 				id: ORGANIZE_ID,
 				name: this._t("条目整理", "Organize"),
-				prompt: this._t(
-						"请整理当前选中的 Zotero 条目。先核对选中范围；如果无法读取选区，请让我提供条目信息。用官方元数据核对标题，并按附件角色建议文件名。逐项列出原值、建议值、来源和把握度，等我确认后再修改。",
-						"Review the selected Zotero items. Verify the selection first, or ask me for the items if it is unavailable. Check titles against official metadata and suggest filenames by attachment role. List each current value, proposed value, source and confidence. Wait for my confirmation before making changes."
-					)
+				prompt: this._t(stockOrganize[0], stockOrganize[1])
 			};
 			if (records.some(p => !p || typeof p !== "object")) throw new Error("Invalid sidebar preset");
 			const list = records.slice();
@@ -85,6 +91,12 @@
 
 		async loadPrompts() {
 			const { presets, defaultId } = await DeepRead.Store.readPresets(true);
+			const builtin = presets.find(p => p.id === ORGANIZE_ID);
+			const legacy = stockOrganize.indexOf(builtin?.prompt);
+			if (legacy >= 2) {
+				builtin.prompt = stockOrganize[legacy - 2];
+				await DeepRead.Store.savePresets(presets, true, defaultId);
+			}
 			this._presets = presets;
 			this._defaultPresetId = defaultId;
 			return presets;
@@ -174,8 +186,7 @@
 
 		/** 发给模型的副本。说明只加在请求里，不写入历史文件。 */
 		_forModel(messages, tools) {
-			const note = this._t("文献库变更由用户逐项确认，请根据工具回执报告实际结果。",
-				"The user reviews library changes before execution. Report the actual tool results.");
+			const note = this._t("用户要求修改且目标和值已明确时，直接调用对应工具展示审批卡。用户在卡片上勾选执行，无需在聊天中再次确认。仅咨询时给出建议，缺少必要信息时再提问。按工具回执报告结果。", reviewInstruction);
 			const out = [];
 			const provider = DeepRead.provider;
 			const family = provider?.config?._providerName;
@@ -1339,9 +1350,10 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			const context = DeepRead.ToolRuntime.capture(doc?.defaultView?.frameElement?.ownerDocument?.defaultView);
 			this._sending = true;
 			const inventory = this._isToolQuestion(message);
-			try { if (!inventory) await DeepRead.syncProviderConfig(); }
+			const needsModel = !inventory && !this._stockOrganizer(message, context);
+			try { if (needsModel) await DeepRead.syncProviderConfig(); }
 			finally { this._sending = false; }
-			if (!inventory && !DeepRead.provider?.config?.apiKey) {
+			if (needsModel && !DeepRead.provider?.config?.apiKey) {
 				DeepRead.showAlert("DeepRead", this._t("请先在设置中配置 API Key", "Set an API key in preferences first"));
 				const input = doc && doc.querySelector && doc.querySelector("[data-role='input']");
 				if (input && !input.value) input.value = message;
@@ -1463,7 +1475,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			}
 		},
 
-		_confirmPlan(calls, offered, nativeRows = 0) {
+		_confirmPlan(calls, offered, nativeRows = 0, notes = []) {
 			const doc = this._doc();
 			const box = doc && doc.querySelector("[data-role='msgs']");
 			if (!box || !calls || !calls.length) return Promise.resolve(null);
@@ -1547,6 +1559,12 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				row.appendChild(yes);
 				card.appendChild(title);
 				card.appendChild(table);
+				if (notes.length) {
+					const explanation = doc.createElement("div");
+					explanation.style.whiteSpace = "pre-wrap";
+					explanation.textContent = notes.join("\n");
+					card.appendChild(explanation);
+				}
 				card.appendChild(row);
 				box.appendChild(card);
 				this._reviewCard = card;
@@ -1588,7 +1606,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			if (!actions.length) return reviews;
 			this._statusLine = this._t("等待确认操作…", "Waiting for review…");
 			this._renderMessages();
-			const choices = await this._confirmPlan(actions, offered, rows.length);
+			const notes = [...plans.values()].flatMap(review => review.plan?.notes || []);
+			const choices = await this._confirmPlan(actions, offered, rows.length, notes);
 			for (const review of plans.values()) {
 				if (review.output !== undefined) continue;
 				if (!choices) {
@@ -1601,6 +1620,12 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			return reviews;
 		},
 
+		_stockOrganizer(text, context) {
+			const tool = DeepRead.ToolRegistry.deepread_plan_organize;
+			if (tool && context?.selection?.length && stockOrganize.includes(text?.trim()) && DeepRead.ToolRuntime.enabled(tool)) return tool;
+			return null;
+		},
+
 		async _runTurn() {
 			const message = this._messages.slice().reverse().find(m => m.role === "user");
 			if (this._isToolQuestion(message?.content)) {
@@ -1610,6 +1635,23 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				return;
 			}
 			const discovery = DeepRead.ToolDiscovery;
+			// The unmodified built-in preset already specifies a complete planning action.
+			// Edited presets and free-form requests still go through the model.
+			const organizer = this._stockOrganizer(message.content, message);
+			if (organizer) {
+				const call = { name: organizer.name, arguments: { kind: "all" } };
+				const offered = new Map([[call.name, organizer]]);
+				this._statusLine = this._t("正在核对所选条目…", "Reviewing selected items…");
+				this._renderMessages();
+				const started = Date.now();
+				const reviews = await this._reviewToolCalls([call], offered, [organizer], message);
+				const review = reviews.get(call);
+				const content = review.output ?? await DeepRead.ToolRuntime.applyReviewed(organizer, review.plan, review.picked);
+				DeepRead.ToolRuntime.recordTool(organizer, review.status || "reviewed", Date.now() - started);
+				this._messages.push({ role: "assistant", receipt: true, content, ts: Date.now() });
+				this.save();
+				return;
+			}
 			const available = discovery.isTextOnly(message, this._messages) ? [] : await this._loadTools();
 			const initialTools = available.length ? discovery.select(available, message, this._messages) : [];
 			const provider = DeepRead.provider;
@@ -1632,6 +1674,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			let finalContent = "";
 			let finalResponse;
 			let roundLimit = MAX_TOOL_ROUNDS;
+			let promptedReview = false;
 			for (let round = 0; round < roundLimit; round++) {
 				tools = tools.filter(t => DeepRead.ToolRuntime.enabled(t));
 				const offered = new Map(tools.map(t => [t.name, t]));
@@ -1640,7 +1683,15 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				let foundMatches = false;
 				this._statusLine = round === 0 ? "…" : this._t("整理工具结果…", "Reading tool results…");
 				this._renderMessages();
-				const result = await request(transcript, tools.length ? tools : undefined);
+				let result = await request(transcript, tools.length ? tools : undefined);
+				if (!promptedReview && !result?.toolCalls?.length && tools.some(t => t.apply || t.server) &&
+					/(?:请.{0,12}确认|确认后.{0,12}(?:执行|修改)|是否(?:同意|接受|执行|应用)|(?:please confirm|shall I (?:apply|proceed)|would you like me to (?:apply|proceed)))/i.test(result?.content || "")) {
+					promptedReview = true;
+					const next = await request([...transcript, { role: "assistant", content: result.content,
+						...(typeof result.deepseekReasoning === "string" && { deepseekReasoning: result.deepseekReasoning }) },
+						{ role: "user", content: reviewInstruction }], tools);
+					if (next?.toolCalls?.length || next?.content) result = next;
+				}
 				const calls = (result && result.toolCalls) || [];
 				finalContent = result && result.content ? String(result.content) : "";
 				if (!calls.length) { finalResponse = result; break; }
