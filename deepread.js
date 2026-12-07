@@ -1815,11 +1815,11 @@ DeepRead = {
 				pluginID: "deepread@zotero.org",
 				header: {
 					l10nID: "deepread-item-pane-header",
-					icon: this.rootURI + "images/icon16.png"
+					icon: this.rootURI + "images/pane16.png"
 				},
 				sidenav: {
 					l10nID: "deepread-item-pane-header",
-					icon: this.rootURI + "images/icon32.png"
+					icon: this.rootURI + "images/pane32.png"
 				},
 				onRender: ({ body, item, editable, tabType }) => {
 					this.renderItemPane(body, item, tabType);
