@@ -17,7 +17,7 @@ try {
 	sidebar._bindDrag(host, window);
 	const head = host.querySelector("[data-role='head']");
 	const logo = head.querySelector("[data-act='collapse']");
-	const icon = logo.querySelector("path");
+	const icon = logo.querySelector("img");
 	const min = head.querySelector("[data-act='min']");
 	const edge = host.querySelector("[data-resize='e']");
 	const isCollapsed = () => prefs.get("extensions.deepread.sidebar.collapsed");
@@ -38,7 +38,7 @@ try {
 	function click(el) { el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })); }
 
 	const start = host.getBoundingClientRect();
-	check(pointer(icon, "pointerdown", 60, 30).defaultPrevented && capture === logo, "SVG press must capture the logo");
+	check(pointer(icon, "pointerdown", 60, 30).defaultPrevented && capture === logo, "image press must capture the logo");
 	pointer(capture, "pointermove", 20, 40, 2);
 	check(host.getBoundingClientRect().left === start.left, "another pointer moved the panel");
 	pointer(capture, "pointermove", 20, 5);
