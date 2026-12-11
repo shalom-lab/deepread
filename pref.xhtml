@@ -4,85 +4,103 @@
 	<linkset>
 		<html:link rel="localization" href="deepread.ftl" />
 	</linkset>
+	<html:style>
+		#deepread-pref-fragment .deepread-pref-section {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			min-width: 0;
+		}
+		#deepread-pref-fragment h2, #deepread-pref-fragment h3 {
+			margin: 0;
+			color: inherit;
+			line-height: 1.4;
+		}
+		#deepread-pref-fragment h2 { font-size: 1.2em; }
+		#deepread-pref-fragment h3 { font-size: 1.08em; }
+		#deepread-pref-fragment hr {
+			align-self: stretch;
+			margin: 16px 0 12px;
+			border: 0;
+			border-top: 1px solid currentColor;
+			opacity: .24;
+		}
+		#deepread-pref-fragment .deepread-pref-provider:first-of-type { margin-top: 6px; }
+		#deepread-pref-fragment .deepread-pref-help { margin: 0 0 4px; opacity: .8; }
+		#deepread-pref-fragment input, #deepread-pref-fragment textarea { box-sizing: border-box; }
+	</html:style>
 
-	<groupbox>
-		<caption data-l10n-id="deepread-pref-title" />
-		<label data-l10n-id="deepread-pref-accounts-help"
-			style="color:#666; font-size:11px; margin-bottom:4px;" />
-	</groupbox>
+	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-title">
+		<html:h2 id="deepread-heading-title" data-l10n-id="deepread-pref-title" />
+		<html:p data-l10n-id="deepread-pref-accounts-help" class="deepread-pref-help" />
+		<html:section class="deepread-pref-section deepread-pref-provider" aria-labelledby="deepread-heading-gemini-section">
+			<html:h3 id="deepread-heading-gemini-section" data-l10n-id="deepread-pref-gemini-section" />
+			<html:p data-l10n-id="deepread-pref-gemini-help" class="deepread-pref-help" />
 
-	<!-- ===== Gemini ===== -->
-	<groupbox>
-		<caption data-l10n-id="deepread-pref-gemini-section" />
-		<label data-l10n-id="deepread-pref-gemini-help"
-			style="color:#888; font-size:11px; margin-bottom:4px;" />
+			<html:label for="deepread-gemini-apiKey-input" data-l10n-id="deepread-pref-apikey" />
+			<html:input id="deepread-gemini-apiKey-input" type="password"
+				preference="extensions.deepread.gemini.apiKey" style="width: 100%;" />
 
-		<label data-l10n-id="deepread-pref-apikey" />
-		<html:input id="deepread-gemini-apiKey-input" type="password"
-			preference="extensions.deepread.gemini.apiKey" style="width: 100%;" />
+			<html:label for="deepread-gemini-models" data-l10n-id="deepread-pref-model-list" />
+			<html:textarea id="deepread-gemini-models" rows="4" spellcheck="false"
+				placeholder="gemini-3.1-flash-lite-preview&#10;gemini-2.5-flash-lite&#10;gemini-3-flash-preview&#10;gemini-2.5-flash" preference="extensions.deepread.gemini.models" style="width:100%; box-sizing:border-box;"
+				onchange="Zotero.DeepRead.updateModelList('gemini', this)" />
 
-		<html:label for="deepread-gemini-models" data-l10n-id="deepread-pref-model-list" />
-		<html:textarea id="deepread-gemini-models" rows="4" spellcheck="false"
-			placeholder="gemini-3.1-flash-lite-preview&#10;gemini-2.5-flash-lite&#10;gemini-3-flash-preview&#10;gemini-2.5-flash" preference="extensions.deepread.gemini.models" style="width:100%; box-sizing:border-box;"
-			onchange="Zotero.DeepRead.updateModelList('gemini', this)" />
+			<html:label for="deepread-gemini-temperature-input" data-l10n-id="deepread-pref-temperature" />
+			<html:input id="deepread-gemini-temperature-input" type="number" min="0" max="1" step="0.1"
+				preference="extensions.deepread.gemini.temperature" style="width: 100%;" />
+		</html:section>
+		<html:hr />
+		<html:section class="deepread-pref-section deepread-pref-provider" aria-labelledby="deepread-heading-openai-section">
+			<html:h3 id="deepread-heading-openai-section" data-l10n-id="deepread-pref-openai-section" />
+			<html:p data-l10n-id="deepread-pref-openai-help" class="deepread-pref-help" />
 
-		<label data-l10n-id="deepread-pref-temperature" />
-		<html:input id="deepread-gemini-temperature-input" type="number" min="0" max="1" step="0.1"
-			preference="extensions.deepread.gemini.temperature" style="width: 100%;" />
-	</groupbox>
+			<html:label for="deepread-openai-apiKey-input" data-l10n-id="deepread-pref-apikey" />
+			<html:input id="deepread-openai-apiKey-input" type="password"
+				preference="extensions.deepread.openai.apiKey" style="width: 100%;" />
 
-	<!-- ===== OpenAI ===== -->
-	<groupbox>
-		<caption data-l10n-id="deepread-pref-openai-section" />
-		<label data-l10n-id="deepread-pref-openai-help"
-			style="color:#888; font-size:11px; margin-bottom:4px;" />
+			<html:label for="deepread-openai-models" data-l10n-id="deepread-pref-model-list" />
+			<html:textarea id="deepread-openai-models" rows="3" spellcheck="false"
+				placeholder="gpt-6.1-sol&#10;gpt-6.1-terra&#10;gpt-6-luna" preference="extensions.deepread.openai.models" style="width:100%; box-sizing:border-box;"
+				onchange="Zotero.DeepRead.updateModelList('openai', this)" />
 
-		<label data-l10n-id="deepread-pref-apikey" />
-		<html:input id="deepread-openai-apiKey-input" type="password"
-			preference="extensions.deepread.openai.apiKey" style="width: 100%;" />
+			<html:label for="deepread-openai-baseUrl-input" data-l10n-id="deepread-pref-baseurl" />
+			<html:input id="deepread-openai-baseUrl-input" type="text"
+				preference="extensions.deepread.openai.baseUrl" style="width: 100%;"
+				placeholder="https://api.openai.com/v1" />
+		</html:section>
+		<html:hr />
+		<html:section class="deepread-pref-section deepread-pref-provider" aria-labelledby="deepread-heading-deepseek-section">
+			<html:h3 id="deepread-heading-deepseek-section" data-l10n-id="deepread-pref-deepseek-section" />
+			<html:p data-l10n-id="deepread-pref-deepseek-help" class="deepread-pref-help" />
 
-		<html:label for="deepread-openai-models" data-l10n-id="deepread-pref-model-list" />
-		<html:textarea id="deepread-openai-models" rows="3" spellcheck="false"
-			placeholder="gpt-6.1-sol&#10;gpt-6.1-terra&#10;gpt-6-luna" preference="extensions.deepread.openai.models" style="width:100%; box-sizing:border-box;"
-			onchange="Zotero.DeepRead.updateModelList('openai', this)" />
+			<html:label for="deepread-deepseek-apiKey-input" data-l10n-id="deepread-pref-apikey" />
+			<html:input id="deepread-deepseek-apiKey-input" type="password"
+				preference="extensions.deepread.deepseek.apiKey" style="width: 100%;" />
 
-		<label data-l10n-id="deepread-pref-baseurl" />
-		<html:input id="deepread-openai-baseUrl-input" type="text"
-			preference="extensions.deepread.openai.baseUrl" style="width: 100%;"
-			placeholder="https://api.openai.com/v1" />
-	</groupbox>
+			<html:label for="deepread-deepseek-models" data-l10n-id="deepread-pref-model-list" />
+			<html:textarea id="deepread-deepseek-models" rows="2" spellcheck="false"
+				placeholder="deepseek-flash" preference="extensions.deepread.deepseek.models" style="width:100%; box-sizing:border-box;"
+				onchange="Zotero.DeepRead.updateModelList('deepseek', this)" />
 
-	<!-- ===== DeepSeek ===== -->
-	<groupbox>
-		<caption data-l10n-id="deepread-pref-deepseek-section" />
-		<label data-l10n-id="deepread-pref-deepseek-help"
-			style="color:#888; font-size:11px; margin-bottom:4px;" />
+			<html:label for="deepread-deepseek-baseUrl-input" data-l10n-id="deepread-pref-baseurl" />
+			<html:input id="deepread-deepseek-baseUrl-input" type="text"
+				preference="extensions.deepread.deepseek.baseUrl" style="width: 100%;"
+				placeholder="https://api.deepseek.com" />
 
-		<label data-l10n-id="deepread-pref-apikey" />
-		<html:input id="deepread-deepseek-apiKey-input" type="password"
-			preference="extensions.deepread.deepseek.apiKey" style="width: 100%;" />
-
-		<html:label for="deepread-deepseek-models" data-l10n-id="deepread-pref-model-list" />
-		<html:textarea id="deepread-deepseek-models" rows="2" spellcheck="false"
-			placeholder="deepseek-flash" preference="extensions.deepread.deepseek.models" style="width:100%; box-sizing:border-box;"
-			onchange="Zotero.DeepRead.updateModelList('deepseek', this)" />
-
-		<label data-l10n-id="deepread-pref-baseurl" />
-		<html:input id="deepread-deepseek-baseUrl-input" type="text"
-			preference="extensions.deepread.deepseek.baseUrl" style="width: 100%;"
-			placeholder="https://api.deepseek.com" />
-
-		<label data-l10n-id="deepread-pref-parse-purpose" />
-		<menulist id="deepread-deepseek-parse-input" style="width: 100%;"
-			preference="extensions.deepread.deepseek.parsePurpose">
-			<menupopup>
-				<menuitem data-l10n-id="deepread-pref-parse-layout" value="rich_layout_recognition" />
-				<menuitem data-l10n-id="deepread-pref-parse-text" value="text_recognition" />
-			</menupopup>
-		</menulist>
-	</groupbox>
-
-	<groupbox>
+			<label control="deepread-deepseek-parse-input" data-l10n-id="deepread-pref-parse-purpose" />
+			<menulist id="deepread-deepseek-parse-input" style="width: 100%;"
+				preference="extensions.deepread.deepseek.parsePurpose">
+				<menupopup>
+					<menuitem data-l10n-id="deepread-pref-parse-layout" value="rich_layout_recognition" />
+					<menuitem data-l10n-id="deepread-pref-parse-text" value="text_recognition" />
+				</menupopup>
+			</menulist>
+		</html:section>
+	</html:section>
+	<html:hr />
+	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-reading-title">
+		<html:h2 id="deepread-heading-reading-title" data-l10n-id="deepread-pref-reading-title" />
 		<checkbox id="deepread-sync-reading-note" native="true" data-l10n-id="deepread-pref-sync-reading-note"
 			preference="extensions.deepread.reading.syncNote"
 			oncommand="Zotero.DeepRead.setReadingNoteSync(this.checked)" />
@@ -91,12 +109,11 @@
 			data-l10n-id="deepread-pref-sidebar-enabled"
 			preference="extensions.deepread.sidebar.enabled"
 			oncommand="try{Zotero.DeepRead.Sidebar.syncAll()}catch(e){}"/>
-		<label data-l10n-id="deepread-pref-sidebar-help"
-			style="color:#888; font-size:11px; margin-top:4px;" />
-	</groupbox>
-
-	<groupbox>
-		<caption data-l10n-id="deepread-pref-mcp-title" />
+		<html:p data-l10n-id="deepread-pref-sidebar-help" class="deepread-pref-help" />
+	</html:section>
+	<html:hr />
+	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-mcp-title">
+		<html:h2 id="deepread-heading-mcp-title" data-l10n-id="deepread-pref-mcp-title" />
 		<html:label>
 			<html:input id="deepread-mcp-enabled" type="checkbox" />
 			<html:span data-l10n-id="deepread-pref-mcp-enabled" />
@@ -120,10 +137,10 @@
 			<html:button type="button" id="deepread-mcp-save" data-l10n-id="deepread-pref-mcp-save" />
 			<html:span id="deepread-mcp-status" role="status" aria-live="polite" />
 		</hbox>
-	</groupbox>
-
-	<groupbox>
-		<caption data-l10n-id="deepread-pref-tools-title" />
+	</html:section>
+	<html:hr />
+	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-tools-title">
+		<html:h2 id="deepread-heading-tools-title" data-l10n-id="deepread-pref-tools-title" />
 		<html:label><html:input type="checkbox" data-tools="export" /> <html:span data-l10n-id="deepread-pref-tools-export" /></html:label>
 		<html:p data-tools="host" role="status" style="margin:4px 0;" />
 		<html:details data-tools="center">
@@ -142,8 +159,10 @@
 			<html:button type="button" data-tools="refresh" data-l10n-id="deepread-pref-tools-refresh" />
 			<html:pre role="status" data-tools="result" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:16em;overflow:auto" />
 		</html:details>
-	</groupbox>
-	<vbox style="margin-top: 15px; gap: 8px;">
+	</html:section>
+	<html:hr />
+	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-links-title">
+		<html:h2 id="deepread-heading-links-title" data-l10n-id="deepread-pref-links-title" />
 		<label data-l10n-id="deepread-pref-quota"
 			style="color: #2980b9; cursor: pointer; text-decoration: underline; font-size: 11px; font-weight: 500;"
 			onclick="Zotero.launchURL('https://aistudio.google.com/rate-limit')" />
@@ -159,5 +178,5 @@
 		<label data-l10n-id="deepread-pref-star"
 			style="color: #c0392b; cursor: pointer; text-decoration: underline; font-size: 11px; font-weight: 500;"
 			onclick="Zotero.launchURL('https://github.com/shalom-lab/deepread')" />
-	</vbox>
+	</html:section>
 </vbox>

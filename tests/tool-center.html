@@ -19,6 +19,24 @@
 	const root = document.importNode(xml.documentElement, true);
 	root.removeAttribute("onload");
 	document.body.appendChild(root);
+	const providers = [...root.querySelectorAll(".deepread-pref-provider")];
+	check(providers.length === 3, "Missing provider sections");
+	for (const locale of ["en-US", "zh-CN"]) {
+		const resource = await (await fetch("../locale/" + locale + "/deepread.ftl")).text();
+		for (const section of providers) {
+			const heading = section.firstElementChild;
+			const key = heading.getAttribute("data-l10n-id");
+			const text = resource.match(new RegExp("^" + key + " = ([^\\r\\n]+)", "m"))?.[1];
+			check(heading.localName === "h3" && text, "Missing provider heading in " + locale);
+			heading.textContent = text;
+			check(heading.getBoundingClientRect().height > 0, "Hidden provider heading");
+			check(section.querySelector("input[type=password]").id === "deepread-" + text.toLowerCase() + "-apiKey-input", "Key under wrong provider");
+		}
+	}
+	for (const section of providers.slice(1)) {
+		const rule = section.previousElementSibling;
+		check(rule.localName === "hr" && rule.getBoundingClientRect().height > 0, "Missing provider divider");
+	}
 	const control = id => root.querySelector('[data-tools="' + id + '"]');
 	const tool = { name: "test_write", source: "deepread", domain: "items", description: "Test write", floatingChat: true,
 		inputSchema: { type: "object", properties: {} }, confirm: "apply_selected",
