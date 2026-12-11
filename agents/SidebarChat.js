@@ -521,6 +521,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
     <button type="button" class="btn-link" data-act="open-prefs">${this._esc(this._t("打开 API Key 设置…", "Open API Key settings…"))}</button>
     <button type="button" class="btn-link" data-act="copy-note-css">${this._esc(this._t("复制 Zotero 笔记样式（CSS）", "Copy Zotero note styles (CSS)"))}</button>
     <button type="button" class="btn-link" data-act="mcp-release">${this._esc(this._t("查看 Zotero MCP 插件发布页 ↗", "View the Zotero MCP plugin release ↗"))}</button>
+    <button type="button" class="btn-link" data-act="star-project">${this._esc(DeepRead.getString("star-project"))}</button>
   </div>
 </div>
 </body>
@@ -588,6 +589,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			on("copy-note-css", () => this._copyNoteCSS(doc));
 			on("fold-all", () => this._foldAll());
 			on("mcp-release", () => Zotero.launchURL("https://github.com/cookjohn/zotero-mcp/releases/latest"));
+			on("star-project", () => DeepRead.openProjectPage());
 			on("open-prefs", () => {
 				if (typeof DeepRead.openPreferencePane === "function") DeepRead.openPreferencePane();
 			});

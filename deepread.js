@@ -38,6 +38,7 @@ DeepRead = {
 	// ── Inline i18n dictionary ──
 	_strings: {
 		zh: {
+			"star-project": "在 GitHub 给 DeepRead 点个 Star ↗",
 			"model-everyday": "日常",
 			"model-balanced": "均衡",
 			"model-budget": "便宜",
@@ -116,6 +117,7 @@ DeepRead = {
 			"note-md-hint": "\u7b14\u8bb0\u540c\u65f6\u4fdd\u5b58\u4e86 HTML \u6392\u7248\u4e0e Markdown \u539f\u6587\u3002Zotero \u7b14\u8bb0\u4e0d\u5141\u8bb8 JS\uff0c\u65e0\u6cd5\u505a\u4e00\u952e\u590d\u5236\uff1b\u8bf7\u5c55\u5f00\u4e0b\u65b9\u539f\u6587\u540e\u624b\u52a8\u5168\u9009\u590d\u5236\u3002",
 		},
 		en: {
+			"star-project": "Star DeepRead on GitHub ↗",
 			"model-everyday": "Everyday",
 			"model-balanced": "Balanced",
 			"model-budget": "Budget",
@@ -1797,6 +1799,10 @@ DeepRead = {
 		} catch (e) { /* ignore */ }
 	},
 
+	openProjectPage() {
+		Zotero.launchURL("https://github.com/shalom-lab/deepread");
+	},
+
 	openPreferencePane() {
 		try {
 			const win = Zotero.getMainWindow();
@@ -2116,6 +2122,12 @@ DeepRead = {
 			openPrefsBtn.style.cssText = "width:100%; padding:4px; cursor:pointer; margin-top:8px;";
 			openPrefsBtn.addEventListener("click", () => this.openPreferencePane());
 			presetTabContent.appendChild(openPrefsBtn);
+			const starBtn = doc.createElement("button");
+			starBtn.type = "button";
+			starBtn.textContent = _t("star-project");
+			starBtn.style.cssText = "align-self:flex-start; margin-top:4px; padding:4px 0; border:0; background:none; font:inherit; color:LinkText; cursor:pointer;";
+			starBtn.addEventListener("click", () => this.openProjectPage());
+			presetTabContent.appendChild(starBtn);
 
 			container.appendChild(presetTabContent);
 
