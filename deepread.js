@@ -38,6 +38,11 @@ DeepRead = {
 	// ── Inline i18n dictionary ──
 	_strings: {
 		zh: {
+			"model-everyday": "日常",
+			"model-balanced": "均衡",
+			"model-budget": "便宜",
+			"summary-heading": "【摘要】",
+			"table-heading": "【表格提取】",
 			"title-heading": "AI \u8f85\u52a9\u9605\u8bfb",
 			"current-item": "\u5f53\u524d\u6587\u732e\uff1a",
 			"untitled": "\u672a\u547d\u540d",
@@ -111,6 +116,11 @@ DeepRead = {
 			"note-md-hint": "\u7b14\u8bb0\u540c\u65f6\u4fdd\u5b58\u4e86 HTML \u6392\u7248\u4e0e Markdown \u539f\u6587\u3002Zotero \u7b14\u8bb0\u4e0d\u5141\u8bb8 JS\uff0c\u65e0\u6cd5\u505a\u4e00\u952e\u590d\u5236\uff1b\u8bf7\u5c55\u5f00\u4e0b\u65b9\u539f\u6587\u540e\u624b\u52a8\u5168\u9009\u590d\u5236\u3002",
 		},
 		en: {
+			"model-everyday": "Everyday",
+			"model-balanced": "Balanced",
+			"model-budget": "Budget",
+			"summary-heading": "Summary",
+			"table-heading": "Extracted table",
 			"title-heading": "AI Assisted Reading",
 			"current-item": "Current item: ",
 			"untitled": "Untitled",
@@ -1051,13 +1061,13 @@ DeepRead = {
 		let parts = [];
 		const title = item.getField && item.getField("title");
 		if (title) {
-			parts.push(`标题：${title}`);
+			parts.push((this._locale === "zh" ? "标题：" : "Title: ") + title);
 		}
 		const abstract = item.getField && item.getField("abstractNote");
 		if (abstract) {
-			parts.push(`摘要：${abstract}`);
+			parts.push((this._locale === "zh" ? "摘要：" : "Abstract: ") + abstract);
 		}
-		return parts.join("\n\n") || "该条目目前没有标题或摘要。";
+		return parts.join("\n\n") || (this._locale === "zh" ? "该条目目前没有标题或摘要。" : "This item has no title or abstract.");
 	},
 
 	/**
@@ -1184,9 +1194,9 @@ DeepRead = {
 			{ value: "gemini-2.5-flash", label: "gemini-2.5-flash" }
 		],
 		openai: [
-			{ value: "gpt-6.1-sol", label: "gpt-6.1-sol (日常)" },
-			{ value: "gpt-6.1-terra", label: "gpt-6.1-terra (均衡)" },
-			{ value: "gpt-6-luna", label: "gpt-6-luna (便宜)" }
+			{ value: "gpt-6.1-sol", tier: "model-everyday" },
+			{ value: "gpt-6.1-terra", tier: "model-balanced" },
+			{ value: "gpt-6-luna", tier: "model-budget" }
 		],
 		deepseek: [
 			{ value: "deepseek-flash", label: "deepseek-flash (V4.1-Flash)" }
@@ -1474,6 +1484,7 @@ DeepRead = {
 	_findModelLabel(provider, model) {
 		const list = this.PROVIDER_MODELS[provider] || [];
 		const hit = list.find(m => m.value === model);
+		if (hit?.tier) return model + " (" + this.getString(hit.tier) + ")";
 		return hit ? hit.label : (model || "");
 	},
 
@@ -2134,10 +2145,10 @@ DeepRead = {
 
 			mSaveBtn.addEventListener("click", async () => {
 				const idx = parseInt(manageListBox.value, 10);
-				if (isNaN(idx) || !this.cachedPresets || !this.cachedPresets[idx]) { this.showAlert("DeepRead", "请先在上方列表中选择一项"); return; }
+				if (isNaN(idx) || !this.cachedPresets || !this.cachedPresets[idx]) { this.showAlert(this.getString("alert-title"), this.getString("alert-select-first")); return; }
 				const name = mNameInput.value.trim();
 				const prompt = mPromptInput.value.trim();
-				if (!name || !prompt) { this.showAlert("DeepRead", "名称和内容不能为空"); return; }
+				if (!name || !prompt) { this.showAlert(this.getString("alert-title"), this.getString("alert-empty-fields")); return; }
 				const newList = [...this.cachedPresets];
 				newList[idx] = { name, prompt };
 				await this.savePromptPresets(newList);
@@ -3426,16 +3437,16 @@ DeepRead = {
 		const topItem = this._getTopLevelItem(item);
 		await this.syncProviderConfig();
 		if (!this.provider || !this.provider.config.apiKey) {
-			this.showAlert("DeepRead", "请先在设置中配置 API Key");
+			this.showAlert(this.getString("alert-title"), this.getString("alert-no-apikey"));
 			return;
 		}
 		try {
 			this._showLoading(topItem.id);
 			const pdfData = await this._getPdfData(item);
-			const result = await this.provider.generateSummary(pdfData, { language: "zh", length: "medium" });
+			const result = await this.provider.generateSummary(pdfData, { language: this._locale, length: "medium" });
 			const selectedModel = Zotero.Prefs.get("extensions.deepread.model");
 			const { key, history } = this._getOrCreateHistory(topItem);
-			const msg = { role: "assistant", content: `【摘要】\n${result.content}`, model: selectedModel };
+			const msg = { role: "assistant", content: `${this.getString("summary-heading")}\n${result.content}`, model: selectedModel };
 			history.push(msg);
 			this.chatHistory.set(key, history);
 			this.saveChatHistory(key);
@@ -3453,7 +3464,7 @@ DeepRead = {
 		const topItem = this._getTopLevelItem(item);
 		await this.syncProviderConfig();
 		if (!this.provider || !this.provider.config.apiKey) {
-			this.showAlert("DeepRead", "请先在设置中配置 API Key");
+			this.showAlert(this.getString("alert-title"), this.getString("alert-no-apikey"));
 			return;
 		}
 		try {
@@ -3462,7 +3473,7 @@ DeepRead = {
 			const result = await this.provider.extractNumbers(pdfData, {});
 			const pretty = typeof result === "string" ? result : JSON.stringify(result, null, 2);
 			const { key, history } = this._getOrCreateHistory(topItem);
-			const msg = { role: "assistant", content: `【表格提取】\n${pretty}` };
+			const msg = { role: "assistant", content: `${this.getString("table-heading")}\n${pretty}` };
 			history.push(msg);
 			this.chatHistory.set(key, history);
 			this.saveChatHistory(key);
@@ -3480,7 +3491,7 @@ DeepRead = {
 		const topItem = this._getTopLevelItem(item);
 		await this.syncProviderConfig();
 		if (!this.provider || !this.provider.config.apiKey) {
-			this.showAlert("DeepRead", "请先在设置中配置 API Key");
+			this.showAlert(this.getString("alert-title"), this.getString("alert-no-apikey"));
 			return;
 		}
 		try {
@@ -3517,7 +3528,7 @@ DeepRead = {
 		const topItem = this._getTopLevelItem(item);
 		await this.syncProviderConfig();
 		if (!this.provider || !this.provider.config.apiKey) {
-			this.showAlert("DeepRead", "请先在设置中配置 API Key");
+			this.showAlert(this.getString("alert-title"), this.getString("alert-no-apikey"));
 			return;
 		}
 		try {
@@ -3554,7 +3565,7 @@ DeepRead = {
 		const topItem = this._getTopLevelItem(item);
 		await this.syncProviderConfig();
 		if (!this.provider || !this.provider.config.apiKey) {
-			this.showAlert("DeepRead", "请先在设置中配置 API Key");
+			this.showAlert(this.getString("alert-title"), this.getString("alert-no-apikey"));
 			return;
 		}
 
@@ -4204,16 +4215,16 @@ DeepRead = {
 				<div style="font-weight:bold; margin-bottom:4px; color:#333; border-bottom:1px solid #eee; padding-bottom:2px;">
 					${this._locale === "zh" ? "📡 当前配置（只读）" : "📡 Current Config (read-only)"}
 				</div>
-				<div style="margin:2px 0;"><b>Provider:</b> ${this._escapeHTML(config.provider)}</div>
-				<div style="margin:2px 0;"><b>Model:</b> ${this._escapeHTML(config.model)}</div>
+				<div style="margin:2px 0;"><b>${this._locale === "zh" ? "服务商：" : "Provider:"}</b> ${this._escapeHTML(config.provider)}</div>
+				<div style="margin:2px 0;"><b>${this._locale === "zh" ? "模型：" : "Model:"}</b> ${this._escapeHTML(config.model)}</div>
 				<div style="margin:2px 0;"><b>API Key:</b> ${keyOk ? "✓ " : "✗ "}${this._escapeHTML(keyText)}</div>
-				<div style="margin:2px 0;"><b>Temp:</b> ${this._escapeHTML(String(config.temperature))}</div>
-				<div style="margin:2px 0;"><b>Tokens:</b> ${this._escapeHTML(String(config.maxTokens))}</div>
+				<div style="margin:2px 0;"><b>${this._locale === "zh" ? "采样温度：" : "Temperature:"}</b> ${this._escapeHTML(String(config.temperature))}</div>
+				<div style="margin:2px 0;"><b>${this._locale === "zh" ? "最大 Token 数：" : "Max tokens:"}</b> ${this._escapeHTML(String(config.maxTokens))}</div>
 			`;
 			statusDivs.forEach(div => { div.innerHTML = html; });
 		} catch (e) {
 			doc.querySelectorAll(".deepread-config-status-cls").forEach(div => {
-				div.textContent = "Error loading config: " + e.message;
+				div.textContent = (this._locale === "zh" ? "加载配置失败：" : "Error loading settings: ") + e.message;
 			});
 		}
 	}

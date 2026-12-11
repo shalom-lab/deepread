@@ -373,7 +373,7 @@
 				"Ask anything, e.g. Summarize this paper. Enter to send, Ctrl+Enter for a new line."
 			));
 			return `<!DOCTYPE html>
-<html>
+<html lang="${this._t("zh-CN", "en")}">
 <head>
 <meta charset="utf-8"/>
 <style>
@@ -519,8 +519,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
       <button type="button" class="btn btn-danger" data-act="preset-del">${this._esc(this._t("删除", "Delete"))}</button>
     </div>
     <button type="button" class="btn-link" data-act="open-prefs">${this._esc(this._t("打开 API Key 设置…", "Open API Key settings…"))}</button>
-    <button type="button" class="btn-link" data-act="copy-note-css">${this._esc(this._t("复制笔记 CSS", "Copy note CSS"))}</button>
-    <button type="button" class="btn-link" data-act="mcp-release">${this._esc(this._t("推荐安装 Zotero MCP 插件（用于检索文献库）↗", "Recommended: Zotero MCP plugin for library search ↗"))}</button>
+    <button type="button" class="btn-link" data-act="copy-note-css">${this._esc(this._t("复制 Zotero 笔记样式（CSS）", "Copy Zotero note styles (CSS)"))}</button>
+    <button type="button" class="btn-link" data-act="mcp-release">${this._esc(this._t("查看 Zotero MCP 插件发布页 ↗", "View the Zotero MCP plugin release ↗"))}</button>
   </div>
 </div>
 </body>
@@ -608,10 +608,10 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				if (!css?.trim()) throw new Error(this._t("样式文件为空", "The stylesheet is empty"));
 				DeepRead._writeClipboard(css, doc);
 			} catch (error) {
-				DeepRead.showAlert(this._t("复制笔记 CSS 失败", "Could not copy note CSS"), error.message);
+				DeepRead.showAlert(this._t("无法复制 Zotero 笔记样式", "Could not copy Zotero note styles"), error.message);
 				return;
 			}
-			DeepRead.showAlert(this._t("笔记 CSS 已复制", "Note CSS copied"), this._t(
+			DeepRead.showAlert(this._t("已复制 Zotero 笔记样式", "Zotero note styles copied"), this._t(
 				"1. 打开 Zotero 设置 → 高级 → 配置编辑器。\n2. 搜索并双击 extensions.zotero.note.css。\n3. 在值中粘贴刚复制的 CSS，确认保存。如需保留已有样式，可粘贴到末尾。\n4. 重启 Zotero，打开笔记查看效果。",
 				"1. Open Zotero Settings → Advanced → Config Editor.\n2. Search for extensions.zotero.note.css and double-click it.\n3. Paste the copied CSS into the value and save. To keep existing styles, append it at the end.\n4. Restart Zotero and open a note."
 			));

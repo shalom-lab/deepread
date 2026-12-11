@@ -26,7 +26,7 @@ test("copy note CSS uses the complete bundled stylesheet and shows setup steps o
 	copy.mock.mockImplementation(() => { throw Error("clipboard unavailable"); });
 	await side._copyNoteCSS({});
 	assert.equal(copy.mock.callCount(), 2);
-	assert.deepEqual(alerts[1], ["复制笔记 CSS 失败", "clipboard unavailable"]);
+	assert.deepEqual(alerts[1], ["无法复制 Zotero 笔记样式", "clipboard unavailable"]);
 });
 
 test("reading history sync updates one child, preserves manual snapshots and respects the switch", async () => {
