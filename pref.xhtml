@@ -142,7 +142,12 @@
 	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-tools-title">
 		<html:h2 id="deepread-heading-tools-title" data-l10n-id="deepread-pref-tools-title" />
 		<html:label><html:input type="checkbox" data-tools="export" /> <html:span data-l10n-id="deepread-pref-tools-export" /></html:label>
+		<html:p class="deepread-pref-help" data-l10n-id="deepread-pref-tools-export-help" />
 		<html:p data-tools="host" role="status" style="margin:4px 0;" />
+		<html:div data-tools="connection" hidden="hidden">
+			<html:label for="deepread-export-url" data-l10n-id="deepread-pref-tools-endpoint" />
+			<html:input id="deepread-export-url" data-tools="endpoint" type="text" readonly="readonly" style="width:100%;font-family:monospace;" />
+		</html:div>
 		<html:details data-tools="center">
 			<html:summary data-l10n-id="deepread-pref-tools-list" />
 			<html:p data-tools="counts" />

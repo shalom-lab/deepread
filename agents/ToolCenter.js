@@ -47,8 +47,16 @@
 		function status() {
 			const info = bridge.status();
 			el("export").checked = info.enabled;
-			el("host").textContent = !info.enabled ? "" : info.error || (info.hostAvailable
-				? t("已对外注册 ", "Exported tools · ") + info.count : t("等待本机 Zotero MCP 插件", "Waiting for the Zotero MCP plugin"));
+			el("connection").hidden = !(info.enabled && info.hostAvailable && info.endpoint);
+			el("endpoint").value = info.endpoint || "";
+			let message = "";
+			if (info.enabled) {
+				if (info.error) message = info.error;
+				else if (!info.hostAvailable) message = t("请先安装或启用支持工具注册的 Zotero MCP 插件。", "Install or enable a Zotero MCP plugin version that supports tool registration.");
+				else if (info.hostDisabled) message = t("请在 Zotero MCP 插件设置中启用服务器。", "Enable the server in the Zotero MCP plugin settings.");
+				else message = t("已向 Zotero MCP 注册的 DeepRead 工具数：", "DeepRead tools registered with Zotero MCP: ") + info.count;
+			}
+			el("host").textContent = message;
 		}
 		function online(tool) { return !tool.server || state.some(s => s.id === tool.server && s.state === "online"); }
 		function paint() {
@@ -84,7 +92,7 @@
 			const available = rows.filter(r => (r.server || r.floatingChat) && online(r) && R.enabled(r));
 			el("counts").textContent = t("原生注册 ", "Registered native ") + native.length + t(" · 可用 ", " · Available ") + available.length +
 				(R.lastOffered != null ? t(" · 上次提交模型 ", " · Last sent to model ") + R.lastOffered : "") +
-				(state.length ? "\n" + state.map(s => s.id + " · " + s.state).join(" / ") : "");
+				(state.length ? " · " + t("外接 MCP：", "External MCP: ") + state.map(s => s.id + " · " + s.state).join(" / ") : "");
 			paint(); status();
 		}
 		async function refresh() {

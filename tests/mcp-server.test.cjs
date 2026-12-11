@@ -54,9 +54,15 @@ test("external hosting defaults off, follows host lifecycle and blocks stale cal
 	const { server, api, observer } = fixture(t, false);
 	assert.equal(server.status().enabled, false);
 	server.setEnabled(true);
-	assert.deepEqual(server.status(), { enabled: true, hostAvailable: false, count: 0, error: "" });
+	assert.deepEqual(server.status(), { enabled: true, hostAvailable: false, endpoint: null, hostDisabled: false, count: 0, error: "" });
 	Zotero.ZoteroMCP = { api };
 	observer().startup({ id: "zotero-mcp-plugin@autoagent.my" });
+	assert.equal(server.status().endpoint, "http://127.0.0.1:23120/mcp");
+	Zotero.Prefs.set("extensions.zotero.zotero-mcp-plugin.mcp.server.port", 23456);
+	assert.equal(server.status().endpoint, "http://127.0.0.1:23456/mcp");
+	Zotero.Prefs.set("extensions.zotero.zotero-mcp-plugin.mcp.server.enabled", false);
+	assert.equal(server.status().hostDisabled, true);
+	Zotero.Prefs.set("extensions.zotero.zotero-mcp-plugin.mcp.server.enabled", true);
 	assert.deepEqual([...api.entries.keys()].sort(), ["deepread_apply_plan", "deepread_plan_result", "deepread_test", "deepread_test_plan"]);
 	const lookup = api.entries.get("deepread_test").handler;
 	assert.deepEqual(await lookup({}), { libraryID: 42 });
