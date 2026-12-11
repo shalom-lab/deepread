@@ -207,6 +207,7 @@
 	};
 
 	DeepRead.McpServer = {
+		hostPluginID: hostID,
 		isEnabled: enabled,
 		setEnabled(value) {
 			DeepRead._setPref(pref, !!value);

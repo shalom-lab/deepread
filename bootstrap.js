@@ -36,6 +36,7 @@ async function startup({ id, version, rootURI }) {
 	Services.scriptloader.loadSubScript(scriptURI + 'deepread.js');
 	Services.scriptloader.loadSubScript(scriptURI + 'tools/Store.js');
 	Services.scriptloader.loadSubScript(scriptURI + 'tools/ToolRuntime.js');
+	Services.scriptloader.loadSubScript(scriptURI + 'tools/ZoteroInfo.js');
 	Services.scriptloader.loadSubScript(scriptURI + 'tools/ToolDiscovery.js');
 	Services.scriptloader.loadSubScript(scriptURI + 'headless.js');
 	Services.scriptloader.loadSubScript(scriptURI + 'tools/OfficialMetaLookup.js');

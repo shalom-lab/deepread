@@ -79,9 +79,14 @@
 	const stats = /统计|分布|有多少|总数|\b(statistics?|count|distribution|how many)\b/i;
 	const duplicate = /查重|去重|重复|合并.{0,6}(条目|文献|论文)|\b(duplicates?|deduplicat\w*|merge)\b/i;
 	const cite = /引文|引用|引注|参考文献|\b(citations?|cite|bibliograph\w*|csl)\b/i;
+	const environment = /插件|已安装的扩展|环境信息|库权限|文献库列表|哪些文献库|库.{0,6}(只读|可写)|(?:zotero|deepread|mcp).{0,18}(?:版本|version|环境|权限)|(?:版本|version).{0,18}(?:zotero|deepread|mcp)|我.{0,4}什么版本|better\s*bibtex|\b(?:plugins?|add-?ons?|library permissions|installed extensions|list libraries)\b/i;
+	function asksToolStatus(text) {
+		return /deepread_\w+/i.test(text) && /启用|禁用|对外注册|已共享|\b(enabled|disabled|exported|registered)\b/i.test(text);
+	}
 	function nativeNames(text, reader) {
 		const names = new Set();
 		const add = (...keys) => keys.forEach(k => names.add(nativePrefix + k));
+		if (environment.test(text) || asksToolStatus(text)) add("zotero_info");
 		const narrowerTask = tag.test(text) || note.test(text) || collection.test(text) || annotation.test(text);
 		const organizing = (organize.test(text) && !narrowerTask && (record.test(text) || selected.test(text) || /^(?:请)?整理$|^organi[sz]e$/i.test(text))) ||
 			(title.test(text) && /官方|核对|official metadata/i.test(text)) ||
@@ -174,11 +179,13 @@
 		const ranked = [];
 		for (const tool of all) {
 			if (tool === find) continue;
-			if (servers.size && !servers.has(tool.server)) continue;
+			const environmentMatch = tool.name === "deepread_zotero_info" && !tool.server && native.has(tool.name);
+			if (servers.size && !servers.has(tool.server) && !environmentMatch) continue;
 			let score = 0;
-			if (namedTools.includes(tool)) score = 100;
+			if (environmentMatch && asksToolStatus(text)) score = 110;
+			else if (namedTools.includes(tool)) score = 100;
 			else if (namedTools.length && (!discovery || exactQuery)) continue;
-			else if (!tool.server && !externals && native.has(tool.name)) score = 20;
+			else if (environmentMatch || (!tool.server && !externals && native.has(tool.name))) score = 20;
 			else if (discovery && !tool.server && !externals && named(lower, tool.domain)) score = 15;
 			else if (tool.server ? (externals || discovery || !native.size) : discovery) {
 				score = relevance(tool, words);

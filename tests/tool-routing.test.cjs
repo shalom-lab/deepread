@@ -47,6 +47,12 @@ test("local PDF path requests offer the attachment listing", () => {
 	}
 });
 
+test("environment questions offer the native info tool including questions about the MCP host", () => {
+	for (const prompt of ["我是什么版本？", "我装了 Better BibTeX 吗？", "What version of Zotero MCP is installed?", "当前库可写吗？", "deepread_sync_library 已启用吗？"]) {
+		assert.ok(names(router.select([...native, { ...external, server: "zotero" }], user(prompt, snapshot))).includes("deepread_zotero_info"), prompt);
+	}
+});
+
 test("standalone writing exposes zero schemas despite an active PDF, selections and tool keywords in supplied text", () => {
 	for (const prompt of [
 		"你好",
