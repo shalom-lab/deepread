@@ -49,7 +49,10 @@
 			el("export").checked = info.enabled;
 			el("connection").hidden = !(info.enabled && info.hostAvailable && info.endpoint);
 			el("endpoint").value = info.endpoint || "";
-			el("connect-command").textContent = info.endpoint ? "codex mcp add zotero --url " + info.endpoint : "";
+			el("connect-prompt").textContent = info.endpoint ? t(
+				`请用 Streamable HTTP 连接我本机的 DeepRead MCP（${info.endpoint}），并列出名称以 deepread_ 开头的工具。`,
+				`Please connect to my local DeepRead MCP service at ${info.endpoint} using Streamable HTTP and list the tools whose names start with deepread_.`
+			) : "";
 			let message = "";
 			if (info.enabled) {
 				if (info.error) message = info.error;
@@ -111,6 +114,14 @@
 		}
 		el("export").onchange = () => { try { bridge.setEnabled(el("export").checked); } catch (e) { el("result").textContent = e.message; } status(); };
 		el("center").ontoggle = () => { if (el("center").open) refresh(); };
+		el("copy-prompt").onclick = () => {
+			status();
+			if (el("connection").hidden) return;
+			try {
+				DeepRead._writeClipboard(el("connect-prompt").textContent, doc);
+				el("copy-status").textContent = t("已复制", "Copied");
+			} catch (e) { el("copy-status").textContent = e.message; }
+		};
 		el("refresh").onclick = refresh;
 		el("args").value = "{}";
 		list.onchange = () => { el("args").value = "{}"; el("result").textContent = ""; paint(); };

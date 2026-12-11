@@ -278,8 +278,8 @@ DeepRead 负责把对话存成好看的 HTML；Zotero 笔记编辑器的观感�
 
 1. 保持 Zotero 运行，在「设置 → Zotero MCP Plugin」里启用服务器。如果没有这个设置页，先安装 [Zotero MCP 插件](https://github.com/cookjohn/zotero-mcp/releases/latest)。
 2. 打开「设置 → DeepRead → DeepRead 工具」，勾选「通过 MCP 向其他应用提供 DeepRead 工具」，复制下方的「本机客户端地址」。
-3. 在同一台电脑的 MCP 客户端添加服务，名称可填 `zotero`，连接类型选 **Streamable HTTP**，粘贴刚复制的地址。使用 Codex CLI 时，默认端口对应的命令是 `codex mcp add zotero --url http://127.0.0.1:23120/mcp`。设置页会按你配置的端口显示命令。
-4. 刷新客户端的工具列表。用 Codex 时，打开新会话并输入 `/mcp`，在 `zotero` 下看到 `deepread_` 开头的工具即表示成功。如果客户端已经连过这个地址，直接刷新工具列表即可。
+3. 展开「发给 AI 助手的连接请求」，点「复制连接请求」，粘贴给同一台电脑上支持 MCP 的助手。使用默认端口时，内容是「请用 Streamable HTTP 连接我本机的 DeepRead MCP（`http://127.0.0.1:23120/mcp`），并列出名称以 `deepread_` 开头的工具。」
+4. 如果客户端需要手动配置，在它的 MCP 设置里选择 **Streamable HTTP**，填入本机客户端地址。刷新工具列表，看到 `deepread_` 开头的工具即可确认连接成功。
 
 写工具先返回 `planId` 和各行 ID。客户端提交 `deepread_apply_plan` 后，你在 Zotero 中勾选并执行或取消，客户端再用 `deepread_plan_result` 查看结果。方案五分钟内有效，只能提交一次，完成后的回执保留五分钟。
 

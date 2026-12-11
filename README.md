@@ -65,8 +65,8 @@
 
 1. Keep Zotero running. In **Settings → Zotero MCP Plugin**, enable the server. Install the [Zotero MCP plugin](https://github.com/cookjohn/zotero-mcp/releases/latest) if that settings pane is missing.
 2. In **Settings → DeepRead → DeepRead Tools**, enable **Share DeepRead tools with other apps via MCP**. Copy the **Local client URL** shown there.
-3. In an MCP client on the same computer, add a **Streamable HTTP** server named `zotero` with that URL. For Codex CLI, the command with the default port is `codex mcp add zotero --url http://127.0.0.1:23120/mcp`. DeepRead settings show the command with your configured port.
-4. Refresh the client's tools, or open a new Codex session and enter `/mcp`. Look for tools starting with `deepread_` under `zotero`. If this client already connects to that URL, simply refresh its tools.
+3. Expand **Connection request for your AI assistant**, copy the request, and paste it into an MCP-capable assistant on this computer. With the default port it reads “Please connect to my local DeepRead MCP service at `http://127.0.0.1:23120/mcp` using Streamable HTTP and list the tools whose names start with `deepread_`.”
+4. If the client requires manual setup, select **Streamable HTTP** in its MCP settings and enter the local client URL. Refresh the tool list and look for names starting with `deepread_` to verify the connection.
 
 ### Automatic PDF Packing
 The plugin intelligently detects the scope based on your selection:

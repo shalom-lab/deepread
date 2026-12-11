@@ -149,8 +149,9 @@
 			<html:input id="deepread-export-url" data-tools="endpoint" type="text" readonly="readonly" style="width:100%;font-family:monospace;" />
 			<html:details>
 				<html:summary data-l10n-id="deepread-pref-tools-connect-example" />
-				<html:pre data-tools="connect-command" style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;" />
-				<html:p class="deepread-pref-help" data-l10n-id="deepread-pref-tools-connect-check" />
+				<html:p data-tools="connect-prompt" style="overflow-wrap:anywhere;user-select:all;" />
+				<html:button type="button" data-tools="copy-prompt" data-l10n-id="deepread-pref-tools-copy-prompt" />
+				<html:span data-tools="copy-status" role="status" />
 			</html:details>
 		</html:div>
 		<html:details data-tools="center">
