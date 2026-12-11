@@ -347,6 +347,7 @@
 			if (gen !== this._gen) return;
 
 			this._renderMessages();
+			this._mountListPickers(doc);
 			this._paintChats(doc);
 			this._bind(doc);
 			this.refreshSelection(frame);
@@ -386,11 +387,10 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 .pane.admin { justify-content: flex-start; overflow: auto; }
 .pane[hidden] { display: none !important; }
 .chatbar { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
-.chatbar select, .chatbar input, .field, .admin select, .admin input, .admin textarea {
+.chatbar input, .admin select, .admin input, .admin textarea {
   width: 100%; box-sizing: border-box; border: 1px solid #d4d4d8; border-radius: 6px;
   padding: 6px 8px; font: inherit; background: #fff; color: inherit;
 }
-.chatbar select { flex: 1; min-width: 0; }
 .chatbar input { flex: 0 1 96px; min-width: 64px; }
 .chat-tools { display: flex; gap: 2px; flex: 0 0 auto; }
 #msgs {
@@ -399,7 +399,6 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 }
 .composer { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; border-top: 1px solid #ececef; padding-top: 8px; }
 .presets { display: flex; gap: 6px; align-items: center; }
-.presets select { flex: 1; min-width: 0; }
 .selection { min-width: 0; font-size: 11px; color: #52525b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pane > .selection { flex: 0 0 auto; padding: 0 4px; }
 .composer textarea {
@@ -408,7 +407,9 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 }
 .send-row { display: flex; align-items: center; gap: 8px; }
 .model-slot { flex: 1; min-width: 0; }
-.model-slot .deepread-picker-btn { border-radius: 6px !important; border-color: #d4d4d8 !important; padding: 6px 22px 6px 8px !important; font-size: 12px !important; }
+.pane .deepread-picker-btn { border-radius: 6px !important; border-color: #d4d4d8 !important; padding: 6px 22px 6px 8px !important; font-size: 12px !important; }
+.list-picker [role="option"] { width:100%; box-sizing:border-box; display:block; border:0; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.list-picker [role="option"]:focus-visible { outline:2px solid #5744e6; outline-offset:-2px; }
 .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #a1a1aa; }
 .meta-row button { border: none; background: none; padding: 0; font: inherit; color: #71717a; cursor: pointer; }
 .meta-row button:hover { color: #5744e6; }
@@ -473,7 +474,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
   </div>
   <div class="pane" data-role="chat-view">
     <div class="chatbar">
-      <select data-role="chat-list" title="${this._esc(this._t("对话列表", "Chats"))}"></select>
+      <div data-slot="chat-list"></div>
       <input data-role="chat-q" placeholder="${this._esc(this._t("查找", "Find"))}" />
       <div class="chat-tools">
         <button type="button" class="btn btn-ghost iconbtn" data-act="new-chat" title="${this._esc(this._t("新建对话", "New chat"))}">${this._icon("plus")}</button>
@@ -486,7 +487,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
     <div id="msgs" data-role="msgs"></div>
     <div class="composer">
       <div class="presets">
-        <select class="field" data-role="preset" title="${this._esc(this._t("预设", "Preset"))}"></select>
+        <div data-slot="preset"></div>
         <button type="button" class="btn btn-ghost" data-act="fill">${this._esc(this._t("填入", "Fill"))}</button>
         <button type="button" class="btn btn-ghost" data-act="run">${run}</button>
       </div>
@@ -616,6 +617,86 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			));
 		},
 
+		_mountListPickers(doc) {
+			for (const [role, label, up] of [
+				["chat-list", this._t("对话列表", "Chats"), false],
+				["preset", this._t("提示词预设", "Prompt presets"), true]
+			]) {
+				const picker = DeepRead._createPickerShell(doc, { className: "list-picker", title: label, menuUp: up });
+				picker.dataset.role = role;
+				doc.querySelector(`[data-slot="${role}"]`).replaceWith(picker);
+				const [btn, menu] = picker.children;
+				menu.id = "deepread-popup-" + role;
+				menu.setAttribute("role", "listbox");
+				menu.setAttribute("aria-label", label);
+				btn.setAttribute("aria-haspopup", "listbox");
+				btn.setAttribute("aria-controls", menu.id);
+				btn.addEventListener("click", () => {
+					if (menu.style.display === "none") return;
+					const rect = btn.getBoundingClientRect();
+					const above = rect.top, below = doc.documentElement.clientHeight - rect.bottom;
+					const opensUp = up ? above >= 100 || above > below : below < 100 && above > below;
+					menu.style.top = opensUp ? "auto" : "calc(100% + 4px)";
+					menu.style.bottom = opensUp ? "calc(100% + 4px)" : "auto";
+					menu.style.boxSizing = "border-box";
+					menu.style.maxHeight = Math.max(0, Math.min(240, (opensUp ? above : below) - 6)) + "px";
+					(menu.querySelector('[aria-selected="true"]') || menu.firstElementChild)?.focus({ preventScroll: true });
+					doc.activeElement?.scrollIntoView?.({ block: "nearest" });
+				});
+				picker.addEventListener("keydown", e => {
+					if (e.key === "Escape" && menu.style.display === "block") {
+						e.preventDefault();
+						btn.click();
+						btn.focus();
+					} else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+						e.preventDefault();
+						if (menu.style.display !== "block") {
+							btn.click();
+							if (e.key === "Home") menu.firstElementChild?.focus();
+							if (e.key === "End") menu.lastElementChild?.focus();
+							return;
+						}
+						const row = doc.activeElement;
+						const next = e.key === "Home" ? menu.firstElementChild : e.key === "End" ? menu.lastElementChild :
+							e.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+						if (next?.parentNode === menu) next.focus();
+					}
+				});
+				picker.addEventListener("focusout", e => {
+					if (menu.style.display === "block" && !picker.contains(e.relatedTarget)) DeepRead._closePickerMenus(doc);
+				});
+			}
+		},
+
+		_fillListPicker(picker, rows, current, placeholder) {
+			const [btn, menu] = picker.children;
+			const doc = picker.ownerDocument;
+			menu.replaceChildren();
+			const selected = rows.find(row => row.id === current);
+			picker.value = selected?.id || "";
+			btn.textContent = selected?.label || placeholder;
+			btn.title = btn.textContent;
+			btn.setAttribute("aria-label", menu.getAttribute("aria-label") + " · " + btn.textContent);
+			btn.disabled = !rows.length || (picker.dataset.role === "chat-list" && this._busy);
+			for (const row of rows) {
+				const opt = doc.createElement("button");
+				opt.type = "button";
+				opt.tabIndex = -1;
+				opt.setAttribute("role", "option");
+				opt.setAttribute("aria-selected", String(row === selected));
+				opt.textContent = opt.title = row.label;
+				DeepRead._stylePickerOption(opt, row === selected);
+				opt.addEventListener("click", () => {
+					DeepRead._closePickerMenus(doc);
+					btn.focus();
+					if (row.id === picker.value || btn.disabled) return;
+					this._fillListPicker(picker, rows, row.id, placeholder);
+					picker.dispatchEvent(new doc.defaultView.Event("change"));
+				});
+				menu.appendChild(opt);
+			}
+		},
+
 		_paintChats(doc) {
 			if (!doc) return;
 			const sel = doc.querySelector("[data-role='chat-list']");
@@ -625,16 +706,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				.slice()
 				.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
 				.filter(c => !q || String(c.title || "").toLowerCase().includes(q));
-			const prev = sel.value;
-			sel.textContent = "";
-			rows.forEach(c => {
-				const opt = doc.createElement("option");
-				opt.value = c.id;
-				opt.textContent = c.title || this._t("新对话", "New chat");
-				sel.appendChild(opt);
-			});
-			const want = this._activeId || prev;
-			if (want && Array.from(sel.options).some(o => o.value === want)) sel.value = want;
+			this._fillListPicker(sel, rows.map(c => ({ id: c.id, label: c.title || this._t("新对话", "New chat") })),
+				this._activeId, rows.length ? this._t("选择对话", "Select chat") : this._t("没有匹配的对话", "No matching chats"));
 		},
 
 		_switchChat(id) {
@@ -658,7 +731,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			this._messages = conv.messages;
 			const picker = this._doc()?.querySelector("[data-role='preset']");
 			if (picker) {
-				picker.selectedIndex = this._presets.findIndex(p => p.id === this._defaultPresetId);
+				this._paintPresetPicker(picker, this._defaultPresetId);
 				this._doc().getElementById("deepread-sidechat-root")?._syncPresetButtons?.();
 			}
 			this._showTab("chat");
@@ -938,19 +1011,15 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			if (!this._doc() || this._doc() !== doc) return;
 			const sel = doc.querySelector("[data-role='preset']");
 			if (!sel) return;
-			const prev = preferredId || sel.selectedOptions[0]?.dataset.id;
-			sel.textContent = "";
-			this._presets.forEach((p, i) => {
-				const opt = doc.createElement("option");
-				opt.value = String(i);
-				opt.dataset.id = p.id;
-				opt.textContent = p && p.name ? p.name : this._t("未命名预设", "Untitled preset");
-				sel.appendChild(opt);
-			});
-			const picked = this._presets.find(p => p.id === prev) || this._presets.find(p => p.id === this._defaultPresetId);
-			sel.selectedIndex = this._presets.indexOf(picked);
+			this._paintPresetPicker(sel, preferredId || sel.value);
 			const root = doc.getElementById("deepread-sidechat-root");
 			if (root && root._syncPresetButtons) root._syncPresetButtons();
+		},
+
+		_paintPresetPicker(picker, preferredId) {
+			const rows = this._presets.map(p => ({ id: p.id, label: p.name || this._t("未命名预设", "Untitled preset") }));
+			const current = rows.some(p => p.id === preferredId) ? preferredId : this._defaultPresetId;
+			this._fillListPicker(picker, rows, current, this._t("暂无预设", "No presets"));
 		},
 
 		_mountModelPicker(doc) {
@@ -1317,6 +1386,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 		_setBusy(doc, busy) {
 			const root = doc && doc.getElementById("deepread-sidechat-root");
 			if (!root) return;
+			const chatButton = root.querySelector("[data-role='chat-list'] .deepread-picker-btn");
+			if (chatButton) chatButton.disabled = busy || !root.querySelector("[data-role='chat-list'] [role='option']");
 			["[data-act='send']", "[data-act='run']", "[data-act='clear']", "[data-act='fold-all']"].forEach(sel => {
 				const btn = root.querySelector(sel);
 				if (btn) btn.disabled = !!busy;
@@ -1327,7 +1398,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 		_selectedPreset(doc) {
 			const sel = doc.querySelector("[data-role='preset']");
 			if (!sel) return null;
-			const preset = this._presets[parseInt(sel.value, 10)];
+			const preset = this._presets.find(p => p.id === sel.value);
 			return preset || null;
 		},
 

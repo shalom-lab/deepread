@@ -1482,6 +1482,7 @@ DeepRead = {
 		doc.querySelectorAll(".deepread-picker-menu").forEach(menu => {
 			if (except && menu === except) return;
 			menu.style.display = "none";
+			menu.previousElementSibling?.setAttribute("aria-expanded", "false");
 		});
 	},
 
@@ -1559,7 +1560,7 @@ DeepRead = {
 				this._stylePickerOption(opt, selected);
 				opt.addEventListener("click", async (e) => {
 					e.stopPropagation();
-					menu.style.display = "none";
+					this._closePickerMenus(doc);
 					if (val === picker.getAttribute("data-value")) return;
 					picker.setAttribute("data-value", val);
 					btn.textContent = label;
@@ -1608,6 +1609,7 @@ DeepRead = {
 		const btn = doc.createElement("button");
 		btn.type = "button";
 		btn.className = "deepread-picker-btn";
+		btn.setAttribute("aria-expanded", "false");
 		btn.title = title || "";
 		btn.style.cssText = `
 			width: 100%;
@@ -1649,13 +1651,16 @@ DeepRead = {
 			const open = menu.style.display !== "none" && menu.style.display !== "";
 			this._closePickerMenus(doc, open ? null : menu);
 			menu.style.display = open ? "none" : "block";
+			btn.setAttribute("aria-expanded", String(!open));
 		});
 		menu.addEventListener("mousedown", (e) => e.stopPropagation());
 		menu.addEventListener("click", (e) => e.stopPropagation());
 
 		if (!doc.documentElement.hasAttribute("data-deepread-picker-doc")) {
 			doc.documentElement.setAttribute("data-deepread-picker-doc", "1");
-			doc.addEventListener("click", () => this._closePickerMenus(doc), true);
+			doc.addEventListener("click", e => {
+				if (!e.target.closest?.(".deepread-picker-btn, .deepread-picker-menu")) this._closePickerMenus(doc);
+			}, true);
 		}
 
 		picker.appendChild(btn);
@@ -1727,7 +1732,7 @@ DeepRead = {
 			this._stylePickerOption(opt, selected);
 			opt.addEventListener("click", (e) => {
 				e.stopPropagation();
-				menu.style.display = "none";
+				this._closePickerMenus(doc);
 				if (val === picker.value) return;
 				picker.value = val;
 				btn.textContent = displayName;

@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Floating chat and preset pickers</title>
+<iframe style="width:310px;height:440px"></iframe>
+<output id="result">Running</output>
+<script src="../deepread.js"></script>
+<script src="../agents/SidebarChat.js"></script>
+<script>
+try {
+	const side = DeepRead.SidebarChat;
+	const frame = side._frame = document.querySelector("iframe");
+	const doc = frame.contentDocument;
+	doc.open(); doc.write(side._html()); doc.close();
+	side._conversations = [{ id: "a", title: "Alpha", messages: [] }, { id: "b", title: "Beta", messages: [] }];
+	side._activeId = "a";
+	side._presets = [{ id: "first", name: "Long name ".repeat(16), prompt: "p1" }, { id: "second", name: "Second", prompt: "p2" }];
+	side._defaultPresetId = "second";
+	side._mountListPickers(doc);
+	side._paintChats(doc);
+	const find = selector => doc.querySelector(selector);
+	const chat = find('[data-role="chat-list"]');
+	const preset = find('[data-role="preset"]');
+	side._paintPresetPicker(preset, "");
+	side._bind(doc);
+	function check(ok, msg) { if (!ok) throw Error(msg); }
+	check(preset.value === "second", "default preset missing");
+	chat.firstElementChild.click();
+	check(chat.lastElementChild.getBoundingClientRect().top >= chat.getBoundingClientRect().bottom, "chat should open below");
+	chat.querySelectorAll('[role="option"]')[1].click();
+	check(side._activeId === "b", "conversation did not switch");
+	const search = find('[data-role="chat-q"]');
+	search.value = "Alpha"; search.dispatchEvent(new Event("input"));
+	check(!chat.value && chat.querySelectorAll('[role="option"]').length === 1, "filter changed active chat or lost match");
+	preset.firstElementChild.click();
+	check(preset.lastElementChild.getBoundingClientRect().bottom <= preset.getBoundingClientRect().top, "preset should open above");
+	doc.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+	check(doc.activeElement.title === side._presets[0].name, "keyboard navigation or long title lost");
+	doc.activeElement.click();
+	find('[data-act="fill"]').click();
+	check(find('[data-role="input"]').value === "p1", "wrong preset filled");
+	preset.firstElementChild.click();
+	doc.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+	check(preset.firstElementChild.getAttribute("aria-expanded") === "false", "escape did not close");
+	document.querySelector("#result").textContent = "PASS";
+} catch(e) { document.querySelector("#result").textContent = "FAIL " + e.message; }
+</script>
