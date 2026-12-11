@@ -3388,24 +3388,32 @@ DeepRead = {
 		}
 	},
 
-	_copyToClipboard(text, doc) {
-		if (typeof Zotero !== "undefined" && Zotero.getMainWindow) {
+	_writeClipboard(text, doc) {
+		try {
+			const helper = Components.classes["@mozilla.org/widget/clipboardhelper;1"]
+				.getService(Components.interfaces.nsIClipboardHelper);
+			helper.copyString(text);
+		} catch {
+			const input = doc.createElementNS("http://www.w3.org/1999/xhtml", "textarea");
+			input.style.cssText = "position:fixed;opacity:0";
+			input.value = text;
+			doc.body.appendChild(input);
 			try {
-				const clipboardHelper = Components.classes["@mozilla.org/widget/clipboardhelper;1"]
-					.getService(Components.interfaces.nsIClipboardHelper);
-				clipboardHelper.copyString(text);
-				this.showAlert(this.getString("alert-title"), this.getString("alert-copy-ok"));
-			} catch (err) {
-				const input = doc.createElement("textarea");
-				input.style.position = "fixed";
-				input.style.opacity = "0";
-				input.value = text;
-				doc.body.appendChild(input);
+				input.focus();
 				input.select();
-				doc.execCommand("copy");
-				doc.body.removeChild(input);
-				this.showAlert(this.getString("alert-title"), this.getString("alert-copy-ok"));
+				if (!doc.execCommand("copy")) throw new Error(this._locale === "zh" ? "无法写入剪贴板" : "Clipboard unavailable");
+			} finally {
+				input.remove();
 			}
+		}
+	},
+
+	_copyToClipboard(text, doc) {
+		try {
+			this._writeClipboard(text, doc);
+			this.showAlert(this.getString("alert-title"), this.getString("alert-copy-ok"));
+		} catch (error) {
+			this.showAlert(this.getString("alert-title"), error.message);
 		}
 	},
 

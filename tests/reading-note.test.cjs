@@ -1,6 +1,33 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 require("../deepread.js");
+require("../agents/SidebarChat.js");
+
+test("copy note CSS uses the complete bundled stylesheet and shows setup steps only on success", async t => {
+	const fs = require("node:fs");
+	const path = require("node:path");
+	const css = fs.readFileSync(path.join(__dirname, "../extras/deepread-note.css"), "utf8");
+	const side = DeepRead.SidebarChat;
+	const alerts = [];
+	global.Zotero = { File: { getResourceAsync: async url => {
+		assert.equal(url, "jar:file:///DeepRead.xpi!/extras/deepread-note.css");
+		return css;
+	} } };
+	DeepRead.rootURI = "jar:file:///DeepRead.xpi!/";
+	DeepRead._locale = "zh";
+	t.mock.method(DeepRead, "showAlert", (...args) => alerts.push(args));
+	const copy = t.mock.method(DeepRead, "_writeClipboard", value => assert.equal(value, css));
+	await side._copyNoteCSS({});
+	assert.equal(copy.mock.callCount(), 1);
+	assert.equal(alerts.length, 1);
+	assert.match(alerts[0][1], /配置编辑器[\s\S]*extensions\.zotero\.note\.css[\s\S]*重启/);
+	Zotero.File.getContentsFromURLAsync = Zotero.File.getResourceAsync;
+	delete Zotero.File.getResourceAsync;
+	copy.mock.mockImplementation(() => { throw Error("clipboard unavailable"); });
+	await side._copyNoteCSS({});
+	assert.equal(copy.mock.callCount(), 2);
+	assert.deepEqual(alerts[1], ["复制笔记 CSS 失败", "clipboard unavailable"]);
+});
 
 test("reading history sync updates one child, preserves manual snapshots and respects the switch", async () => {
 	const items = new Map();
