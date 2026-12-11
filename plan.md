@@ -30,7 +30,7 @@ ORDER BY domain, name;
 | 检索 | `search_library` | 按标题、作者、年份、标签、分类、全文等组合条件查询及分页 |
 | 分类 | `collections`、`manage_collection` | 树与成员查询，创建、改名、移动、回收分类，增减成员 |
 | 标签 | `list_tags`、`manage_tags` | 已选条目的标签、计数、添加、移除和替换 |
-| 附件 | `list_attachments`、`manage_attachment` | 文件可用性、手动改名、移动、回收、选择本地文件导入、下载同步文件、在文件夹中定位 |
+| 附件 | `list_attachments`、`manage_attachment` | 文件可用性、按需返回本机绝对路径（`includeLocalPath: true`）、手动改名、移动、回收、选择本地文件导入、下载同步文件、在文件夹中定位 |
 | PDF | `read_pdf` | 已打开 PDF 的分页文本、目录与章节书签页码、供视觉模型读取的单页图像 |
 | 阅读器 | `reader_navigate` | 打开文件或独立阅读窗、切换现有标签页或阅读窗、跳到页码或标注、本地预览页面图像 |
 | 标注 | `read_annotations`、`edit_annotations` | 查询、读取、从发送时划选位置创建高亮或下划线、更新和删除 |

@@ -88,6 +88,8 @@
 			(fileName.test(text) && /建议|按.{0,4}角色|suggest|role.based/i.test(text));
 		if (selected.test(text)) add("get_context");
 		if (organizing) add("get_context", "list_attachments", "plan_organize");
+		if (/(本机|本地|绝对|完整|文件)路径|文件在哪|\b(?:local|absolute|full|file) paths?\b/i.test(text) ||
+			/(?:pdf|文献|论文).{0,12}(?:路径|存在哪|保存在哪)|\bwhere (?:is|are)\b.*\b(?:pdfs?|files?)\b/i.test(text)) add("list_attachments");
 		if (attachment.test(text) && !organizing) {
 			add("list_attachments");
 			if (fileAction.test(text)) add("manage_attachment");

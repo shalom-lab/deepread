@@ -21,20 +21,34 @@
 			throw new Error(t("附件不可写", "Attachment file is not writable"));
 		}
 	}
+	async function fileLocation(attachment, includeLocalPath) {
+		const file = attachment.isFileAttachment();
+		if (!includeLocalPath) return { fileExists: file ? await attachment.fileExists() : null };
+		if (!file) return { fileExists: null, localPath: null, pathStatus: "not_file" };
+		try {
+			// Zotero resolves stored and linked files and checks that they exist.
+			const path = await attachment.getFilePathAsync();
+			if (path) return { fileExists: true, localPath: path, pathStatus: "available" };
+			return { fileExists: false, localPath: null, pathStatus: "not_on_disk" };
+		} catch {
+			return { fileExists: null, localPath: null, pathStatus: "unavailable" };
+		}
+	}
 	DeepRead.registerTool({
 		name: "deepread_list_attachments", domain: "attachments", source: "deepread", floatingChat: true,
-		description: "List selected items' attachments, their IDs, filenames, MIME types, file availability and parent IDs. Use offset for more.",
-		descriptionZh: "查看所选文献的附件、文件名、类型、磁盘可用性与父条目。",
-		inputSchema: { type: "object", additionalProperties: false, properties: { offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 50 } } },
+		description: "List selected items' attachments, IDs, filenames, MIME types, availability and parent IDs. Set includeLocalPath only when the user asks for local file paths.",
+		descriptionZh: "查看所选文献的附件、文件名、类型、磁盘可用性与父条目。用户询问本机路径时，设置 includeLocalPath 获取绝对路径。",
+		inputSchema: { type: "object", additionalProperties: false, properties: { offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 50 },
+			includeLocalPath: { type: "boolean", description: "Include localPath and pathStatus. Omit for ordinary listings." } } },
 		annotations: { readOnlyHint: true },
-		async run({ offset = 0, limit = 25 }, message) {
+		async run({ offset = 0, limit = 25, includeLocalPath = false }, message) {
 			const list = [...attachments(message).values()];
 			const items = [];
 			for (const a of list.slice(offset, offset + limit)) {
 				const file = a.isFileAttachment();
 				items.push({ itemID: a.id, key: a.key, libraryID: a.libraryID, parentItemID: a.parentItemID || null,
 					title: a.getField("title"), filename: file ? a.attachmentFilename : null, mimeType: a.attachmentContentType,
-					fileExists: file ? await a.fileExists() : null });
+					...await fileLocation(a, includeLocalPath) });
 			}
 			return { total: list.length, offset, items };
 		}

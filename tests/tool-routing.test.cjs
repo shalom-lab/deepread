@@ -41,6 +41,12 @@ test("both stock organizer presets and short requests expose only the four organ
 	}
 });
 
+test("local PDF path requests offer the attachment listing", () => {
+	for (const prompt of ["把这个 PDF 的完整路径发给我", "What's the local path of this PDF?"]) {
+		assert.ok(names(router.select(native, user(prompt, snapshot))).includes("deepread_list_attachments"));
+	}
+});
+
 test("standalone writing exposes zero schemas despite an active PDF, selections and tool keywords in supplied text", () => {
 	for (const prompt of [
 		"你好",

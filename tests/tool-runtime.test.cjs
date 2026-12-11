@@ -59,6 +59,28 @@ test("attachment operations use captured parents and children and perform only t
 	assert.equal(child.deleted, true);
 });
 
+test("attachment paths are opt-in and distinguish missing files, web links and lookup errors", async t => {
+	const { child, prepare } = fixture(t);
+	const list = async args => (await prepare("deepread_list_attachments", args)).items[0];
+	const path = "D:\\Papers\\文献 1.pdf";
+	child.getFilePathAsync = t.mock.fn(async () => path);
+	for (const args of [{}, { includeLocalPath: false }]) {
+		assert.equal("localPath" in await list(args), false);
+	}
+	assert.equal(child.getFilePathAsync.mock.callCount(), 0);
+	const requested = { includeLocalPath: true };
+	assert.equal((await list(requested)).localPath, path);
+	child.getFilePathAsync.mock.mockImplementation(async () => false);
+	assert.equal((await list(requested)).pathStatus, "not_on_disk");
+	child.getFilePathAsync.mock.mockImplementation(async () => { throw Error("lookup failed"); });
+	assert.equal((await list(requested)).pathStatus, "unavailable");
+	child.isFileAttachment = () => false;
+	const link = await list(requested);
+	assert.equal(link.pathStatus, "not_file");
+	assert.equal(link.localPath, null);
+	assert.equal(child.getFilePathAsync.mock.callCount(), 3);
+});
+
 test("managed file picker and sync download report cancellations and missing files", async t => {
 	const { child, prepare, apply, win } = fixture(t);
 	const manage = args => prepare("deepread_manage_attachment", args);
