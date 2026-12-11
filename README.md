@@ -61,6 +61,13 @@
 
 ## 📖 Usage Guide
 
+### Connect an MCP client to DeepRead
+
+1. Keep Zotero running. In **Settings → Zotero MCP Plugin**, enable the server. Install the [Zotero MCP plugin](https://github.com/cookjohn/zotero-mcp/releases/latest) if that settings pane is missing.
+2. In **Settings → DeepRead → DeepRead Tools**, enable **Share DeepRead tools with other apps via MCP**. Copy the **Local client URL** shown there.
+3. In an MCP client on the same computer, add a **Streamable HTTP** server named `zotero` with that URL. For Codex CLI, the command with the default port is `codex mcp add zotero --url http://127.0.0.1:23120/mcp`. DeepRead settings show the command with your configured port.
+4. Refresh the client's tools, or open a new Codex session and enter `/mcp`. Look for tools starting with `deepread_` under `zotero`. If this client already connects to that URL, simply refresh its tools.
+
 ### Automatic PDF Packing
 The plugin intelligently detects the scope based on your selection:
 - **PDF Reader open**: Uses the **currently reading PDF** as context automatically *(v0.4.0+)*.

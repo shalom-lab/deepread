@@ -274,7 +274,14 @@ DeepRead 负责把对话存成好看的 HTML；Zotero 笔记编辑器的观感�
 
 在「Zotero 设置 → DeepRead → DeepRead 工具」展开「查看与测试工具」，可查看参数、最近一次调用和耗时，单独停用工具，或输入 JSON 参数测试。测试写入也会显示勾选清单。删除、合并等操作需要主动勾选。
 
-希望其他 MCP 客户端也能调用 DeepRead 时，启用本机 Zotero MCP 插件，再勾选「通过本机 Zotero MCP 向外部客户端提供已启用的原生工具」。连接同一个宿主端点后刷新客户端的工具列表。写工具先返回 `planId` 和各行 ID。客户端提交 `deepread_apply_plan` 后会立即收到等待确认的状态。你在 Zotero 里勾选并执行或取消后，客户端用同一 ID 调用 `deepread_plan_result` 查看结果。一份方案有效期五分钟，只能提交一次。完成后的回执保留五分钟。
+### 从其他应用连接 DeepRead 工具
+
+1. 保持 Zotero 运行，在「设置 → Zotero MCP Plugin」里启用服务器。如果没有这个设置页，先安装 [Zotero MCP 插件](https://github.com/cookjohn/zotero-mcp/releases/latest)。
+2. 打开「设置 → DeepRead → DeepRead 工具」，勾选「通过 MCP 向其他应用提供 DeepRead 工具」，复制下方的「本机客户端地址」。
+3. 在同一台电脑的 MCP 客户端添加服务，名称可填 `zotero`，连接类型选 **Streamable HTTP**，粘贴刚复制的地址。使用 Codex CLI 时，默认端口对应的命令是 `codex mcp add zotero --url http://127.0.0.1:23120/mcp`。设置页会按你配置的端口显示命令。
+4. 刷新客户端的工具列表。用 Codex 时，打开新会话并输入 `/mcp`，在 `zotero` 下看到 `deepread_` 开头的工具即表示成功。如果客户端已经连过这个地址，直接刷新工具列表即可。
+
+写工具先返回 `planId` 和各行 ID。客户端提交 `deepread_apply_plan` 后，你在 Zotero 中勾选并执行或取消，客户端再用 `deepread_plan_result` 查看结果。方案五分钟内有效，只能提交一次，完成后的回执保留五分钟。
 
 ## 🔐 数据与隐私
 

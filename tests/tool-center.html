@@ -44,6 +44,12 @@
 	DeepRead.registerTool(tool);
 	globalThis.Zotero = { getMainWindow: () => window };
 	DeepRead.ToolCenter.mount(root);
+	check(control("connection").hidden, "Connection details visible with sharing off");
+	const endpoint = "http://127.0.0.1:24444/mcp";
+	DeepRead.McpServer.status = () => ({ enabled: true, hostAvailable: true, count: 1, endpoint });
+	control("refresh").click();
+	check(!control("connection").hidden && control("endpoint").value === endpoint, "Missing host URL");
+	check(control("connect-command").textContent === "codex mcp add zotero --url " + endpoint, "Example must use configured port");
 	control("list").value = JSON.stringify(["", tool.name]);
 	control("list").dispatchEvent(new Event("change"));
 	function check(value, msg) { if (!value) throw Error(msg); }

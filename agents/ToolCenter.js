@@ -49,6 +49,7 @@
 			el("export").checked = info.enabled;
 			el("connection").hidden = !(info.enabled && info.hostAvailable && info.endpoint);
 			el("endpoint").value = info.endpoint || "";
+			el("connect-command").textContent = info.endpoint ? "codex mcp add zotero --url " + info.endpoint : "";
 			let message = "";
 			if (info.enabled) {
 				if (info.error) message = info.error;
