@@ -3909,25 +3909,10 @@ DeepRead = {
 
 	_installOrganizeMenus(window) {
 		if (!window || !window.document) return;
+		this._removeAttachmentMenu(window);
 		const doc = window.document;
 		const label = "DeepRead";
 		const icon = (this.rootURI || "") + "images/icon16.png";
-		const open = () => {
-			try {
-				if (typeof this.openOrganizeDialog !== "function") {
-					this.showAlert("DeepRead", this._locale === "zh"
-						? "整理入口未加载。请到「工具 → 插件」禁用后重新启用 DeepRead，或重启 Zotero。"
-						: "Organize entry missing. Disable/re-enable DeepRead in Tools → Add-ons, or restart Zotero.");
-					return;
-				}
-				Promise.resolve(this.openOrganizeDialog()).catch(err => {
-					this.showAlert("DeepRead", (err && err.message) || String(err));
-				});
-			} catch (e) {
-				this.showAlert("DeepRead", (e && e.message) || String(e));
-			}
-		};
-
 		for (const id of ["deepread-tools-organize", "deepread-tools-organize-dialog", "deepread-tools-sidebar"]) {
 			doc.getElementById(id)?.remove();
 		}
@@ -3935,14 +3920,98 @@ DeepRead = {
 		if (!parent) return;
 		const id = "deepread-menuitem-organize";
 		doc.getElementById(id)?.remove();
-		const el = doc.createXULElement ? doc.createXULElement("menuitem") : doc.createElement("menuitem");
+		const create = tag => doc.createXULElement ? doc.createXULElement(tag) : doc.createElement(tag);
+		const el = create("menu");
 		el.id = id;
 		el.setAttribute("label", label);
 		el.setAttribute("image", icon);
 		el.setAttribute("class", "menuitem-iconic");
 		el.style.listStyleImage = 'url("' + icon + '")';
-		el.addEventListener("command", open);
+		const popup = create("menupopup");
+		const copy = create("menuitem");
+		copy.id = "deepread-menuitem-copy-file";
+		copy.setAttribute("label", this._locale === "zh" ? "复制附件文件" : "Copy Attachment File");
+		copy.disabled = true;
+		popup.appendChild(copy);
+		el.appendChild(popup);
 		parent.appendChild(el);
+		const state = { parent, el, generation: 0, item: null, busy: false };
+		state.refresh = async event => {
+			if (event.target !== parent) return;
+			const generation = ++state.generation;
+			const selected = window.ZoteroPane?.getSelectedItems() || [];
+			const item = selected.length === 1 && selected[0].isFileAttachment?.() ? selected[0] : null;
+			state.item = item;
+			copy.disabled = true;
+			el.hidden = !item;
+			copy.setAttribute("tooltiptext", this._locale === "zh" ? "附件须已下载到本地" : "The attachment must be available locally");
+			if (!item || state.busy) return;
+			try {
+				const file = await this._attachmentClipboardFile(item);
+				if (generation !== state.generation) return;
+				copy.disabled = !file;
+				if (file) copy.removeAttribute("tooltiptext");
+			} catch (e) {
+				this.log("attachment clipboard availability: " + (e.message || e));
+			}
+		};
+		copy.addEventListener("command", async () => {
+			if (copy.disabled || state.busy || !state.item) return;
+			const item = state.item;
+			state.busy = true;
+			copy.disabled = true;
+			try {
+				await this._copyAttachmentFile(item);
+			} catch (e) {
+				this.showAlert("DeepRead", (e && e.message) || String(e));
+				return;
+			} finally {
+				state.busy = false;
+			}
+			try {
+				const notice = new Zotero.ProgressWindow({ window });
+				notice.changeHeadline(this._locale === "zh" ? "附件文件已复制" : "Attachment file copied");
+				notice.show();
+				notice.startCloseTimer(1800);
+			} catch (e) { this.log("attachment clipboard notice: " + (e.message || e)); }
+		});
+		parent.addEventListener("popupshowing", state.refresh);
+		if (!this._attachmentMenus) this._attachmentMenus = new WeakMap();
+		this._attachmentMenus.set(window, state);
+	},
+
+	_removeAttachmentMenu(window) {
+		const state = this._attachmentMenus?.get(window);
+		if (!state) return;
+		++state.generation;
+		state.parent.removeEventListener("popupshowing", state.refresh);
+		state.el.remove();
+		this._attachmentMenus.delete(window);
+	},
+
+	async _attachmentClipboardFile(item) {
+		if (!item || item.deleted || !item.isFileAttachment?.()) return null;
+		const path = await item.getFilePathAsync();
+		if (!path) return null;
+		const file = Zotero.File.pathToFile(path);
+		return file.exists() && file.isFile() ? file : null;
+	},
+
+	async _copyAttachmentFile(item) {
+		// Recheck at command time: a local attachment may have moved or disappeared.
+		const file = await this._attachmentClipboardFile(item);
+		if (!file) throw new Error(this._locale === "zh"
+			? "附件文件不存在或尚未下载，请先下载附件再复制。"
+			: "Attachment file is missing or not downloaded. Download it before copying.");
+		const { classes: Cc, interfaces: Ci } = Components;
+		const transferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);
+		transferable.init(null);
+		// Native file flavor maps to CF_HDROP on Windows, so paste targets receive a file.
+		const flavor = "application/x-moz-file";
+		transferable.addDataFlavor(flavor);
+		transferable.setTransferData(flavor, file);
+		const clipboard = Cc["@mozilla.org/widget/clipboard;1"].getService(Ci.nsIClipboard);
+		clipboard.setData(transferable, null, Ci.nsIClipboard.kGlobalClipboard);
 	},
 
 	/**
@@ -4161,6 +4230,7 @@ DeepRead = {
 	removeFromWindow(window) {
 		try {
 			if (!window || !window.document) return;
+			this._removeAttachmentMenu(window);
 			["deepread-menuitem-organize", "deepread-tools-organize", "deepread-tools-organize-dialog", "deepread-tools-sidebar"].forEach(id => {
 				const el = window.document.getElementById(id);
 				if (el && el.parentNode) el.parentNode.removeChild(el);

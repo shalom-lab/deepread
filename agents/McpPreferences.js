@@ -17,7 +17,10 @@ DeepRead.McpPreferences = {
 
 		master.checked = mcp.isEnabled();
 		editor.value = mcp.configText();
-		editor.placeholder = mcp.defaultConfigText();
+		editor.placeholder = (DeepRead._locale === "zh"
+			? "填写 DeepRead 要连接的外部 MCP 服务；将示例 URL 替换为服务方提供的地址。"
+			: "Enter external MCP services for DeepRead to use; replace the example URL with your provider’s address.")
+			+ "\n" + JSON.stringify({ mcpServers: { service_name: { url: "https://example.org/mcp" } } }, null, 2);
 		save.disabled = true;
 		master.onchange = () => {
 			try {
