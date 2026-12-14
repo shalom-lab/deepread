@@ -3925,7 +3925,7 @@ DeepRead = {
 		el.id = id;
 		el.setAttribute("label", label);
 		el.setAttribute("image", icon);
-		el.setAttribute("class", "menuitem-iconic");
+		el.setAttribute("class", "menu-iconic");
 		el.style.listStyleImage = 'url("' + icon + '")';
 		const popup = create("menupopup");
 		const copy = create("menuitem");
@@ -3935,33 +3935,42 @@ DeepRead = {
 		popup.appendChild(copy);
 		el.appendChild(popup);
 		parent.appendChild(el);
-		const state = { parent, el, generation: 0, item: null, busy: false };
+		const state = { parent, el, generation: 0, items: [], busy: false };
 		state.refresh = async event => {
 			if (event.target !== parent) return;
 			const generation = ++state.generation;
 			const selected = window.ZoteroPane?.getSelectedItems() || [];
-			const item = selected.length === 1 && selected[0].isFileAttachment?.() ? selected[0] : null;
-			state.item = item;
+			const items = selected.length && selected.every(item => !item.deleted && item.isFileAttachment?.()) ? selected : [];
+			state.items = [...items];
 			copy.disabled = true;
-			el.hidden = !item;
-			copy.setAttribute("tooltiptext", this._locale === "zh" ? "附件须已下载到本地" : "The attachment must be available locally");
-			if (!item || state.busy) return;
+			el.hidden = !items.length;
+			copy.setAttribute("label", this._locale === "zh"
+				? (items.length > 1 ? `复制 ${items.length} 个附件文件` : "复制附件文件")
+				: (items.length > 1 ? `Copy ${items.length} Attachment Files` : "Copy Attachment File"));
+			copy.setAttribute("tooltiptext", this._locale === "zh" ? "所有附件须已下载到本地" : "All attachments must be available locally");
+			if (!items.length || state.busy) return;
+			if (items.length > 1 && !Zotero.isWin) {
+				copy.setAttribute("tooltiptext", this._locale === "zh" ? "批量复制附件目前支持 Windows" : "Copying multiple attachments currently requires Windows");
+				return;
+			}
 			try {
-				const file = await this._attachmentClipboardFile(item);
+				const files = await Promise.all(items.map(item => this._attachmentClipboardFile(item)));
 				if (generation !== state.generation) return;
-				copy.disabled = !file;
-				if (file) copy.removeAttribute("tooltiptext");
+				copy.disabled = files.some(file => !file);
+				if (!copy.disabled) copy.removeAttribute("tooltiptext");
 			} catch (e) {
 				this.log("attachment clipboard availability: " + (e.message || e));
 			}
 		};
 		copy.addEventListener("command", async () => {
-			if (copy.disabled || state.busy || !state.item) return;
-			const item = state.item;
+			if (copy.disabled || state.busy || !state.items.length) return;
+			const items = [...state.items];
 			state.busy = true;
 			copy.disabled = true;
+			parent.hidePopup();
+			let count;
 			try {
-				await this._copyAttachmentFile(item);
+				count = await this._copyAttachmentFiles(items);
 			} catch (e) {
 				this.showAlert("DeepRead", (e && e.message) || String(e));
 				return;
@@ -3970,11 +3979,11 @@ DeepRead = {
 			}
 			try {
 				const notice = new Zotero.ProgressWindow({ window });
-				notice.changeHeadline(this._locale === "zh" ? "附件文件已复制" : "Attachment file copied");
+				notice.changeHeadline(this._locale === "zh" ? `已复制 ${count} 个附件文件` : `${count} attachment file(s) copied`);
 				notice.show();
 				notice.startCloseTimer(1800);
 			} catch (e) { this.log("attachment clipboard notice: " + (e.message || e)); }
-		});
+		}, true);
 		parent.addEventListener("popupshowing", state.refresh);
 		if (!this._attachmentMenus) this._attachmentMenus = new WeakMap();
 		this._attachmentMenus.set(window, state);
@@ -3998,20 +4007,85 @@ DeepRead = {
 	},
 
 	async _copyAttachmentFile(item) {
-		// Recheck at command time: a local attachment may have moved or disappeared.
-		const file = await this._attachmentClipboardFile(item);
-		if (!file) throw new Error(this._locale === "zh"
-			? "附件文件不存在或尚未下载，请先下载附件再复制。"
-			: "Attachment file is missing or not downloaded. Download it before copying.");
+		return this._copyAttachmentFiles([item]);
+	},
+
+	async _copyAttachmentFiles(items) {
+		// Resolve the entire captured selection before changing the clipboard.
+		const resolved = await Promise.all(items.map(item => this._attachmentClipboardFile(item)));
+		if (!resolved.length || resolved.some(file => !file)) throw new Error(this._locale === "zh"
+			? "选中的附件中有文件不存在或尚未下载，请先补齐本地文件再复制。"
+			: "Some selected attachments are missing or not downloaded. Make all files available before copying.");
+		const files = [...new Map(resolved.map(file => [file.path, file])).values()];
+		if (Zotero.isWin || files.length > 1) {
+			await this._copyWindowsAttachmentFiles(files);
+			return files.length;
+		}
 		const { classes: Cc, interfaces: Ci } = Components;
 		const transferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);
 		transferable.init(null);
 		// Native file flavor maps to CF_HDROP on Windows, so paste targets receive a file.
 		const flavor = "application/x-moz-file";
 		transferable.addDataFlavor(flavor);
-		transferable.setTransferData(flavor, file);
+		transferable.setTransferData(flavor, files[0]);
 		const clipboard = Cc["@mozilla.org/widget/clipboard;1"].getService(Ci.nsIClipboard);
 		clipboard.setData(transferable, null, Ci.nsIClipboard.kGlobalClipboard);
+		return 1;
+	},
+
+	async _copyWindowsAttachmentFiles(files) {
+		if (!Zotero.isWin) throw new Error(this._locale === "zh"
+			? "批量复制附件目前支持 Windows。" : "Copying multiple attachments currently requires Windows.");
+		// Write one native CF_HDROP block for the whole batch. Windows owns the
+		// allocated block after SetClipboardData succeeds; no helper process is needed.
+		const { ctypes } = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
+		const user = ctypes.open("user32.dll");
+		let kernel, owner, memory, opened = false, transferred = false;
+		let close, free;
+		const fail = () => new Error(this._locale === "zh"
+			? "无法复制附件文件，剪贴板可能正被占用，请稍后重试。"
+			: "Could not copy attachment files. The clipboard may be busy; please try again.");
+		try {
+			kernel = ctypes.open("kernel32.dll");
+			const abi = ctypes.winapi_abi, ptr = ctypes.voidptr_t, uint = ctypes.uint32_t, int = ctypes.int32_t;
+			const open = user.declare("OpenClipboard", abi, int, ptr);
+			close = user.declare("CloseClipboard", abi, int);
+			const empty = user.declare("EmptyClipboard", abi, int);
+			const set = user.declare("SetClipboardData", abi, ptr, uint, ptr);
+			const alloc = kernel.declare("GlobalAlloc", abi, ptr, uint, ctypes.size_t);
+			const lock = kernel.declare("GlobalLock", abi, ptr, ptr);
+			const unlock = kernel.declare("GlobalUnlock", abi, int, ptr);
+			free = kernel.declare("GlobalFree", abi, ptr, ptr);
+			const names = files.map(file => file.path).join("\0") + "\0\0";
+			const units = 10 + names.length; // 20-byte DROPFILES header, followed by UTF-16 paths
+			memory = alloc(0x42, units * 2); // GMEM_MOVEABLE | GMEM_ZEROINIT
+			if (memory.isNull()) throw fail();
+			const address = lock(memory);
+			if (address.isNull()) throw fail();
+			try {
+				const buffer = ctypes.cast(address, ctypes.uint16_t.array(units).ptr).contents;
+				buffer[0] = 20; // pFiles
+				buffer[8] = 1; // fWide
+				for (let i = 0; i < names.length; i++) buffer[10 + i] = names.charCodeAt(i);
+			} finally { unlock(memory); }
+			const handle = Zotero.getMainWindow().docShell.treeOwner
+				.QueryInterface(Components.interfaces.nsIInterfaceRequestor)
+				.getInterface(Components.interfaces.nsIBaseWindow).nativeHandle;
+			owner = ptr(ctypes.UInt64(handle));
+			if (owner.isNull()) throw fail();
+			for (let attempt = 0; attempt < 10; attempt++) {
+				if (open(owner)) { opened = true; break; }
+				await Zotero.Promise.delay(50);
+			}
+			if (!opened || !empty()) throw fail();
+			if (set(15, memory).isNull()) throw fail(); // CF_HDROP
+			transferred = true;
+		} finally {
+			if (opened) close();
+			if (memory && !memory.isNull() && !transferred) free(memory);
+			kernel?.close();
+			user.close();
+		}
 	},
 
 	/**

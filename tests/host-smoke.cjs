@@ -33,6 +33,9 @@ async function runSmoke({ name, modules, exercise, prepare }) {
 		"network.proxy.http": "127.0.0.1", "network.proxy.http_port": 9, "network.proxy.ssl": "127.0.0.1", "network.proxy.ssl_port": 9,
 		// zoteroPane opens the external browser on startup when firstRun2 is true.
 		"extensions.zotero.firstRun2": false, "extensions.zotero.firstRun": false,
+		// A first-run integration error opens a modal prompt and blocks menu commands.
+		"extensions.zoteroWinWordIntegration.skipInstallation": true,
+		"extensions.zoteroOpenOfficeIntegration.skipInstallation": true,
 		"extensions.zotero.httpServer.enabled": false, "toolkit.telemetry.reportingpolicy.firstRun": false };
 	fs.writeFileSync(path.join(profile, "user.js"), Object.entries(prefs).map(([k, v]) => "user_pref(" + JSON.stringify(k) + ", " + JSON.stringify(v) + ");").join("\n"));
 	// Zotero unpacks bundled translators into the OS temp directory during startup.
