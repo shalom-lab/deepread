@@ -3940,24 +3940,25 @@ DeepRead = {
 			if (event.target !== parent) return;
 			const generation = ++state.generation;
 			const selected = window.ZoteroPane?.getSelectedItems() || [];
-			const items = selected.length && selected.every(item => !item.deleted && item.isFileAttachment?.()) ? selected : [];
-			state.items = [...items];
+			state.items = [...selected];
 			copy.disabled = true;
-			el.hidden = !items.length;
-			copy.setAttribute("label", this._locale === "zh"
-				? (items.length > 1 ? `复制 ${items.length} 个附件文件` : "复制附件文件")
-				: (items.length > 1 ? `Copy ${items.length} Attachment Files` : "Copy Attachment File"));
-			copy.setAttribute("tooltiptext", this._locale === "zh" ? "所有附件须已下载到本地" : "All attachments must be available locally");
-			if (!items.length || state.busy) return;
-			if (items.length > 1 && !Zotero.isWin) {
-				copy.setAttribute("tooltiptext", this._locale === "zh" ? "批量复制附件目前支持 Windows" : "Copying multiple attachments currently requires Windows");
-				return;
-			}
+			el.hidden = false;
+			copy.setAttribute("label", this._locale === "zh" ? "复制附件文件" : "Copy Attachment Files");
+			copy.setAttribute("tooltiptext", this._locale === "zh" ? "所选内容中没有可复制的本地附件文件" : "No local attachment files in the selection");
+			if (!selected.length || state.busy) return;
 			try {
-				const files = await Promise.all(items.map(item => this._attachmentClipboardFile(item)));
+				const files = await this._collectAttachmentClipboardFiles(selected);
 				if (generation !== state.generation) return;
-				copy.disabled = files.some(file => !file);
-				if (!copy.disabled) copy.removeAttribute("tooltiptext");
+				if (!files.length) return;
+				copy.setAttribute("label", this._locale === "zh" ? `复制 ${files.length} 个附件文件` : `Copy ${files.length} Attachment File(s)`);
+				if (files.length > 1 && !Zotero.isWin) {
+					copy.setAttribute("tooltiptext", this._locale === "zh" ? "批量复制附件目前支持 Windows" : "Copying multiple attachments currently requires Windows");
+					return;
+				}
+				copy.disabled = false;
+				copy.setAttribute("tooltiptext", this._locale === "zh"
+					? "复制所选附件及文献条目下的本地文件；自动跳过笔记、网页链接和缺失文件"
+					: "Copy local files from selected attachments and papers; skip notes, web links and missing files");
 			} catch (e) {
 				this.log("attachment clipboard availability: " + (e.message || e));
 			}
@@ -4010,13 +4011,37 @@ DeepRead = {
 		return this._copyAttachmentFiles([item]);
 	},
 
+	async _collectAttachmentClipboardFiles(items) {
+		const attachments = new Map();
+		for (const item of items) {
+			if (!item || item.deleted) continue;
+			try {
+				if (item.isFileAttachment?.()) attachments.set(item.id, item);
+				else if (item.isRegularItem?.()) {
+					for (const id of item.getAttachments()) {
+						const attachment = await Zotero.Items.getAsync(id);
+						if (attachment && !attachment.deleted && attachment.isFileAttachment?.()) attachments.set(id, attachment);
+					}
+				}
+			} catch (e) { this.log("attachment clipboard selection: " + (e.message || e)); }
+		}
+		const resolved = await Promise.all([...attachments.values()].map(async item => {
+			try { return await this._attachmentClipboardFile(item); }
+			catch (e) { this.log("attachment clipboard skipped file: " + (e.message || e)); return null; }
+		}));
+		const files = new Map();
+		for (const file of resolved) {
+			if (file) files.set(Zotero.isWin ? file.path.toLowerCase() : file.path, file);
+		}
+		return [...files.values()];
+	},
+
 	async _copyAttachmentFiles(items) {
-		// Resolve the entire captured selection before changing the clipboard.
-		const resolved = await Promise.all(items.map(item => this._attachmentClipboardFile(item)));
-		if (!resolved.length || resolved.some(file => !file)) throw new Error(this._locale === "zh"
-			? "选中的附件中有文件不存在或尚未下载，请先补齐本地文件再复制。"
-			: "Some selected attachments are missing or not downloaded. Make all files available before copying.");
-		const files = [...new Map(resolved.map(file => [file.path, file])).values()];
+		// Refresh the captured selection at command time; copy every file still available.
+		const files = await this._collectAttachmentClipboardFiles(items);
+		if (!files.length) throw new Error(this._locale === "zh"
+			? "所选内容中没有可复制的本地附件文件。"
+			: "No local attachment files are available in the selection.");
 		if (Zotero.isWin || files.length > 1) {
 			await this._copyWindowsAttachmentFiles(files);
 			return files.length;
