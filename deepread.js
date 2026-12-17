@@ -1704,10 +1704,14 @@ DeepRead = {
 	},
 
 	_togglePresetPin(preset, sidebar) {
+		const position = sidebar ? -1 : this.cachedPresets.indexOf(preset);
 		const update = async () => {
 			const { presets, defaultId } = await this.Store.readPresets(sidebar);
-			const index = presets.findIndex(p => preset.id ? p.id === preset.id : p.name === preset.name && p.prompt === preset.prompt);
-			if (index < 0) return;
+			// Item presets can have identical names and prompts. Prefer the selected row.
+			const matches = p => p && p.name === preset.name && p.prompt === preset.prompt && (p.pinOrder || 0) === (preset.pinOrder || 0);
+			const index = preset.id ? presets.findIndex(p => p.id === preset.id)
+				: matches(presets[position]) ? position : presets.findIndex(matches);
+			if (index < 0 || (presets[index].pinOrder > 0) !== (preset.pinOrder > 0)) return;
 			const p = presets[index];
 			const order = this._pinnedPresets(presets).reduce((max, row) => Math.max(max, row.pinOrder), 0) + 1;
 			presets[index] = { ...p, pinOrder: p.pinOrder > 0 ? 0 : order };
@@ -1719,6 +1723,51 @@ DeepRead = {
 		return pending;
 	},
 
+	_presetPinButton(doc, preset, onClick, compact = false) {
+		const pinned = preset.pinOrder > 0;
+		const pin = doc.createElementNS("http://www.w3.org/1999/xhtml", "button");
+		pin.type = "button";
+		pin.dataset.presetPin = "true";
+		pin.title = this._locale === "zh" ? (pinned ? "取消固定" : "固定为快捷指令") : (pinned ? "Unpin" : "Pin");
+		pin.setAttribute("aria-label", pin.title + " · " + preset.name);
+		pin.setAttribute("aria-pressed", String(pinned));
+		pin.style.cssText = `
+			display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;
+			width:${compact ? 21 : 24}px;height:${compact ? "auto" : "23px"};min-width:0;min-height:0;
+			border:0;border-radius:4px;margin:0;padding:0;appearance:none;cursor:pointer;
+			background:transparent;color:${pinned ? "#5945d5" : "#737780"};`;
+		const ns = "http://www.w3.org/2000/svg";
+		const svg = doc.createElementNS(ns, "svg");
+		svg.setAttribute("viewBox", "0 0 24 24");
+		svg.setAttribute("width", compact ? "13" : "15");
+		svg.setAttribute("height", compact ? "13" : "15");
+		svg.setAttribute("aria-hidden", "true");
+		svg.style.pointerEvents = "none";
+		const shape = doc.createElementNS(ns, "path");
+		shape.setAttribute("d", "M7 3h10v2l-1.5 1v5l3.5 3v1H5v-1l3.5-3V6L7 5Z M12 15v7");
+		shape.setAttribute("transform", "rotate(35 12 12)");
+		shape.setAttribute("stroke", "currentColor");
+		shape.setAttribute("stroke-width", "1.8");
+		shape.setAttribute("stroke-linecap", "round");
+		shape.setAttribute("stroke-linejoin", "round");
+		shape.setAttribute("fill", pinned ? "currentColor" : "none");
+		svg.appendChild(shape);
+		pin.appendChild(svg);
+		pin.onmouseenter = () => { pin.style.background = "#e4dfff"; };
+		pin.onmouseleave = () => { pin.style.background = "transparent"; };
+		pin.addEventListener("click", async event => {
+			event.stopPropagation();
+			if (pin.hasAttribute("aria-busy")) return;
+			pin.setAttribute("aria-busy", "true");
+			try { await onClick(); }
+			catch (e) {
+				pin.style.color = "#b42318";
+				pin.title = (this._locale === "zh" ? "保存失败，点击重试" : "Save failed. Click to retry") + " · " + e.message;
+			} finally { pin.removeAttribute("aria-busy"); }
+		});
+		return pin;
+	},
+
 	_addPresetPinControl(row, preset, sidebar, refresh) {
 		const doc = row.ownerDocument;
 		const text = doc.createElement("span");
@@ -1728,19 +1777,18 @@ DeepRead = {
 		row.style.display = "flex";
 		row.style.alignItems = "center";
 		row.style.gap = "8px";
-		const pin = doc.createElement("button");
-		pin.type = "button";
-		pin.dataset.presetPin = "true";
-		pin.textContent = preset.pinOrder > 0 ? "Unpin" : "Pin";
-		pin.title = this._locale === "zh" ? (preset.pinOrder > 0 ? "取消固定" : "固定为快捷指令") : pin.textContent;
-		pin.setAttribute("aria-label", pin.title + " · " + preset.name);
-		pin.setAttribute("aria-pressed", String(preset.pinOrder > 0));
-		pin.style.cssText = "flex:none;border:0;background:transparent;color:#6366c9;font-size:10px;padding:2px 5px;cursor:pointer";
-		pin.addEventListener("click", async event => {
-			event.stopPropagation();
-			pin.disabled = true;
-			try { await this._togglePresetPin(preset, sidebar); refresh(); }
-			catch (e) { pin.disabled = false; pin.textContent = this._locale === "zh" ? "重试" : "Retry"; pin.title = e.message; }
+		row.style.padding = "2px 5px 2px 14px";
+		const pin = this._presetPinButton(doc, preset, async () => {
+			await this._togglePresetPin(preset, sidebar);
+			const menu = row.parentElement;
+			if (!menu) return refresh();
+			const scroll = menu.scrollTop;
+			const index = Array.from(menu.children).indexOf(row);
+			const focused = doc.activeElement === pin;
+			if (focused) menu.previousElementSibling.focus({ preventScroll: true });
+			refresh();
+			menu.scrollTop = scroll;
+			if (focused) menu.children[index]?.querySelector("[data-preset-pin]")?.focus({ preventScroll: true });
 		});
 		row.appendChild(pin);
 	},
@@ -1748,7 +1796,7 @@ DeepRead = {
 	_renderPinnedPresets(host, presets, send, unpin) {
 		const doc = host.ownerDocument;
 		host.replaceChildren();
-		host.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;margin:5px 0;min-width:0";
+		host.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;min-width:0;max-height:80px;overflow-y:auto";
 		const pinned = this._pinnedPresets(presets);
 		if (!pinned.length) host.style.display = "none";
 		for (const preset of pinned) {
@@ -1769,16 +1817,7 @@ DeepRead = {
 				catch (e) { button.title = e.message; }
 				finally { host._sending = false; for (const b of host.querySelectorAll('[data-pinned-send]')) b.disabled = false; }
 			});
-			const remove = doc.createElement("button");
-			remove.type = "button";
-			remove.textContent = "×";
-			remove.title = "Unpin · " + preset.name;
-			remove.setAttribute("aria-label", remove.title);
-			remove.style.cssText = "border:0;background:transparent;color:#888;padding:2px 5px;cursor:pointer";
-			remove.addEventListener("click", async () => {
-				remove.disabled = true;
-				try { await unpin(preset); } catch (e) { remove.disabled = false; remove.title = e.message; }
-			});
+			const remove = this._presetPinButton(doc, preset, () => unpin(preset), true);
 			tag.append(button, remove);
 			host.appendChild(tag);
 		}

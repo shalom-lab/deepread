@@ -53,7 +53,14 @@ try {
 		await Promise.resolve();
 	};
 	const tags = () => [...find('[data-role="pinned-presets"]').querySelectorAll('[data-pinned-send]')];
-	await pin(1); await pin(0);
+	preset.firstElementChild.click();
+	const secondPin = () => preset.querySelectorAll("[data-preset-pin]")[1];
+	check(secondPin().querySelector("svg") && secondPin().getAttribute("aria-pressed") === "false", "missing pin icon");
+	secondPin().focus();
+	await pin(1);
+	check(preset.firstElementChild.getAttribute("aria-expanded") === "true" && doc.activeElement === secondPin(), "pin lost menu focus");
+	check(secondPin().getAttribute("aria-pressed") === "true" && secondPin().title === "Unpin", "wrong active pin action");
+	await pin(0);
 	check(tags().map(b => b.textContent).join('|') === 'Second|' + side._presets[0].name, "pin insertion order lost");
 	check(preset.value === "first", "pin changed selected preset");
 	await pin(1); await pin(1);
@@ -72,6 +79,7 @@ try {
 	find('[data-role="pinned-presets"] span button:last-child').click();
 	await DeepRead._presetPinWrite; await Promise.resolve();
 	check(tags().length === 1 && tags()[0].textContent === 'Second', "tag unpin failed");
+	check(sent.length === 1, "unpin sent a prompt");
 	const itemPicker = DeepRead._createPresetPicker(document);
 	document.body.appendChild(itemPicker);
 	DeepRead.cachedPresets = records.item;
@@ -83,6 +91,17 @@ try {
 	itemPicker.querySelectorAll('[data-preset-pin]')[1].click();
 	await DeepRead._presetPinWrite; await Promise.resolve();
 	check(!records.item[1].pinOrder, "item preset unpin failed");
+	records.item = Array.from({ length: 15 }, () => ({ name: "Same", prompt: "Same prompt" }));
+	DeepRead.cachedPresets = records.item;
+	DeepRead._fillPresetPicker(itemPicker, records.item, 0);
+	itemPicker.firstElementChild.click();
+	const itemMenu = itemPicker.lastElementChild;
+	itemMenu.scrollTop = itemMenu.scrollHeight;
+	const before = itemMenu.scrollTop;
+	itemMenu.querySelectorAll("[data-preset-pin]")[14].click();
+	await DeepRead._presetPinWrite; await Promise.resolve();
+	check(before > 0 && itemMenu.scrollTop === before, "pin reset scroll position");
+	check(records.item[14].pinOrder && !records.item[0].pinOrder, "pinned a different duplicate");
 	document.querySelector("#result").textContent = "PASS";
 } catch(e) { document.querySelector("#result").textContent = "FAIL " + e.message; }
 })();
