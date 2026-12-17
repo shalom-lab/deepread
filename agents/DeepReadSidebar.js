@@ -65,7 +65,7 @@
 		syncAll() {
 			const wins = (Zotero.getMainWindows && Zotero.getMainWindows()) || [];
 			for (const win of wins) {
-				if (!win || !win.ZoteroPane) continue;
+				if (!DeepRead._getPane(win)) continue;
 				if (this.isEnabled()) this.show(win);
 				else this.hide(win, true);
 			}
@@ -75,7 +75,7 @@
 			DeepRead._setPref(PREF_ENABLED, !!on);
 			const wins = Zotero.getMainWindows ? Zotero.getMainWindows() : [];
 			for (const win of wins) {
-				if (!win.ZoteroPane) continue;
+				if (!DeepRead._getPane(win)) continue;
 				if (on) this.show(win);
 				else this.hide(win, true);
 			}
@@ -111,7 +111,6 @@
 				this._paint(host, window);
 				this._applyChrome(host, window);
 				this._bindDrag(host, window);
-				this.refresh(window);
 			} catch (e) {
 				DeepRead.log("Sidebar.install: " + (e.message || e) + "\n" + (e.stack || ""));
 				DeepRead.showAlert("DeepRead", this._t("侧栏创建失败：", "Sidebar failed: ") + (e.message || e));
@@ -476,36 +475,6 @@
 			const host = win.document.getElementById(HOST_ID);
 			if (!host || host.style.display === "none") this.show(win);
 			else this.hide(win, false);
-		},
-
-		refresh(window) {
-			const win = window || (Zotero.getMainWindow && Zotero.getMainWindow());
-			if (!win || !win.document) return;
-			const host = win.document.getElementById(HOST_ID);
-			if (!host) return;
-			const status = host.querySelector("[data-role='status']");
-			let rawN = 0;
-			let topN = 0;
-			try {
-				const pane = win.ZoteroPane || (Zotero.getActiveZoteroPane && Zotero.getActiveZoteroPane());
-				const selected = (pane && pane.getSelectedItems && pane.getSelectedItems()) || [];
-				rawN = selected.length;
-				const seen = new Set();
-				for (const it of selected) {
-					const top = (DeepRead._getTopLevelItem && DeepRead._getTopLevelItem(it)) || it;
-					if (top && top.id && top.isRegularItem && top.isRegularItem()) seen.add(top.id);
-				}
-				topN = seen.size;
-			} catch (e) {
-				if (status) status.textContent = "error: " + (e.message || e);
-				return;
-			}
-			if (status) {
-				status.textContent = this._t(
-					`选中 ${rawN} · 顶层 ${topN}`,
-					`sel ${rawN} · top ${topN}`
-				);
-			}
 		},
 
 		uninstall(window) {

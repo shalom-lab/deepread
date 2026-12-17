@@ -170,6 +170,17 @@ test("edits only approved selected item fields, honors stale values and permissi
 	await assert.rejects(f.run("edit_item_field", { ...args, itemIDs: [3] }));
 });
 
+test("a failed collection capture cannot authorize changes using a previous selection", async () => {
+	const f = fixture();
+	const pane = { getSelectedLibraryID: () => 1, getSelectedCollection: () => f.c,
+		getSelectedCollections() { throw Error("collection tree unavailable"); } };
+	Object.assign(f.message, DeepRead.ToolRuntime.capture({ ZoteroPane: pane }));
+	for (const action of ["rename", "move", "trash"]) {
+		await assert.rejects(f.run("manage_collection", { action, collectionID: 8, name: "Changed" }), /select/i);
+	}
+	assert.equal(f.c.name, "Topic");
+});
+
 test("collection creation, moves, membership and non-destructive subtree trash are individually reviewed", async () => {
 	const f = fixture();
 	assert.equal((await f.run("collections", {})).total, 2);

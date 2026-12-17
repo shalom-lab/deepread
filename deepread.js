@@ -229,6 +229,39 @@ DeepRead = {
 		}
 	},
 
+	// A window can outlive its pane. Never substitute another window's selection.
+	_getPane(win) {
+		try { return win?.ZoteroPane ?? null; }
+		catch { return null; }
+	},
+
+	_selectedItems(pane) {
+		try {
+			const items = pane?.getSelectedItems?.();
+			return Array.isArray(items) ? items : null;
+		} catch { return null; }
+	},
+
+	// null means unavailable, [] means a successful read with no collections.
+	// Do not turn a failed multi-selection into a guessed single selection.
+	_selectedCollections(pane) {
+		try {
+			let rows;
+			if (typeof pane?.getSelectedCollections === "function") rows = pane.getSelectedCollections();
+			else {
+				const view = pane?.collectionsView;
+				if (typeof view?.getSelectedCollections === "function") rows = view.getSelectedCollections();
+				else if (typeof pane?.getSelectedCollection === "function") {
+					const row = pane.getSelectedCollection();
+					rows = row ? [row] : [];
+				}
+			}
+			if (!Array.isArray(rows)) return null;
+			const records = rows.map(c => ({ collectionID: c.id, key: c.key, libraryID: c.libraryID, name: c.name }));
+			return records.every(c => Number.isSafeInteger(c.collectionID) && c.collectionID > 0) ? records : null;
+		} catch { return null; }
+	},
+
 	_getTopLevelItem(item) {
 		if (!item) return null;
 		if (item.isRegularItem && item.isRegularItem()) return item;
@@ -3876,15 +3909,16 @@ DeepRead = {
 		state.refresh = async event => {
 			if (event.target !== parent) return;
 			const generation = ++state.generation;
-			const selected = window.ZoteroPane?.getSelectedItems() || [];
-			state.items = [...selected];
+			state.items = [];
 			copy.disabled = true;
 			el.hidden = false;
 			copy.setAttribute("label", this._locale === "zh" ? "复制附件文件" : "Copy Attachment Files");
 			copy.setAttribute("tooltiptext", this._locale === "zh" ? "所选内容中没有可复制的本地附件文件" : "No local attachment files in the selection");
-			if (!selected.length || state.busy) return;
+			const selected = this._selectedItems(this._getPane(window));
+			if (!selected?.length || state.busy) return;
+			state.items = selected.slice();
 			try {
-				const files = await this._collectAttachmentClipboardFiles(selected);
+				const files = await this._collectAttachmentClipboardFiles(state.items);
 				if (generation !== state.generation) return;
 				if (!files.length) return;
 				copy.setAttribute("label", this._locale === "zh" ? `复制 ${files.length} 个附件文件` : `Copy ${files.length} Attachment File(s)`);
@@ -4067,7 +4101,7 @@ DeepRead = {
 		const state = {
 			observers: [],
 			onSelect: null,
-			selectHooked: false,
+			selectSource: null,
 			_raf: 0,
 			timer: 0
 		};
@@ -4113,41 +4147,40 @@ DeepRead = {
 			refresh();
 		};
 		state.onSelect = onSelect;
-		const zp = window.ZoteroPane;
-		try {
-			if (zp && zp.itemsView && zp.itemsView.onSelect && typeof zp.itemsView.onSelect.addListener === "function") {
-				zp.itemsView.onSelect.addListener(onSelect);
-				state.selectHooked = true;
+		// The item tree may appear after startup or be replaced on a library switch.
+		const syncSelection = () => {
+			let source;
+			try { source = this._getPane(window)?.itemsView?.onSelect; }
+			catch { /* Poll until the item tree is available. */ }
+			const unchanged = source && source === state.selectSource;
+			if (!unchanged) {
+				try { state.selectSource?.removeListener(onSelect); } catch { /* old tree gone */ }
+				state.selectSource = null;
+				try {
+					if (typeof source?.addListener === "function") {
+						source.addListener(onSelect);
+						state.selectSource = source;
+					}
+				} catch { /* Retry on the next tick. */ }
 			}
-		} catch (e) { /* ignore */ }
-
-		state.timer = window.setInterval(() => {
-			refreshSelection(state.selectHooked);
+			refreshSelection(!!unchanged);
 			refresh();
-		}, 800);
+		};
+
+		state.timer = window.setInterval(syncSelection, 800);
 		this._multiSelectByWin.set(window, state);
-		refresh();
+		syncSelection();
 	},
 
-	_countTopLevelSelected(window) {
+	_selectedTopItems(pane) {
 		try {
-			const zp = window.ZoteroPane || (typeof Zotero !== "undefined" && Zotero.getActiveZoteroPane && Zotero.getActiveZoteroPane());
-			if (!zp || typeof zp.getSelectedItems !== "function") return { n: 0, items: [] };
-			const raw = zp.getSelectedItems() || [];
-			const seen = new Set();
-			const tops = [];
-			for (const it of raw) {
-				const top = (this._getTopLevelItem && this._getTopLevelItem(it)) || it;
-				if (!top || !top.id || seen.has(top.id)) continue;
-				if (top.isRegularItem && top.isRegularItem()) {
-					seen.add(top.id);
-					tops.push(top);
-				}
+			const tops = new Map();
+			for (const item of this._selectedItems(pane) || []) {
+				const top = this._getTopLevelItem(item);
+				if (top?.id && top.isRegularItem?.()) tops.set(top.id, top);
 			}
-			return { n: tops.length, items: tops };
-		} catch (e) {
-			return { n: 0, items: [] };
-		}
+			return [...tops.values()];
+		} catch { return []; }
 	},
 
 	_findMultiSelectHost(doc) {
@@ -4171,7 +4204,7 @@ DeepRead = {
 	_refreshMultiSelectPane(window) {
 		if (!window || !window.document) return;
 		const doc = window.document;
-		const { n } = this._countTopLevelSelected(window);
+		const n = this._selectedTopItems(this._getPane(window)).length;
 		const existing = doc.getElementById("deepread-multiselect-panel");
 
 		if (n < 2) {
@@ -4260,7 +4293,7 @@ DeepRead = {
 	addToAllWindows() {
 		var windows = Zotero.getMainWindows();
 		for (let win of windows) {
-			if (!win.ZoteroPane) continue;
+			if (!this._getPane(win)) continue;
 			this.addToWindow(win);
 		}
 	},
@@ -4292,12 +4325,8 @@ DeepRead = {
 			if (state) {
 				(state.observers || []).forEach(mo => { try { mo.disconnect(); } catch (e) { /* ignore */ } });
 				if (state.timer) window.clearInterval(state.timer);
-				try {
-					const zp = window.ZoteroPane;
-					if (state.selectHooked && zp && zp.itemsView && zp.itemsView.onSelect && state.onSelect) {
-						zp.itemsView.onSelect.removeListener(state.onSelect);
-					}
-				} catch (e) { /* ignore */ }
+				if (state._raf) window.cancelAnimationFrame(state._raf);
+				try { state.selectSource?.removeListener(state.onSelect); } catch { /* tree gone */ }
 				this._multiSelectByWin.delete(window);
 			}
 		} catch (e) { /* ignore */ }
@@ -4306,7 +4335,6 @@ DeepRead = {
 	removeFromAllWindows() {
 		var windows = Zotero.getMainWindows();
 		for (let win of windows) {
-			if (!win.ZoteroPane) continue;
 			this.removeFromWindow(win);
 		}
 	},

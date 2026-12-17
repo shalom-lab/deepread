@@ -19,16 +19,8 @@
 		ALLOWED_ROLES_HELP: "manuscript | preprint | accepted | proof | appendix1..appendix9",
 
 		getSelectedTopItems() {
-			const pane = Zotero.getActiveZoteroPane && Zotero.getActiveZoteroPane();
-			if (!pane) return [];
-			const selected = pane.getSelectedItems() || [];
-			const map = new Map();
-			for (const it of selected) {
-				const top = DeepRead._getTopLevelItem(it) || it;
-				if (!top || !top.isRegularItem || !top.isRegularItem()) continue;
-				map.set(top.id, top);
-			}
-			return Array.from(map.values());
+			try { return DeepRead._selectedTopItems(Zotero.getActiveZoteroPane?.()); }
+			catch { return []; }
 		},
 
 		_buildClassifyPrompt(payload, retryNote, scope) {

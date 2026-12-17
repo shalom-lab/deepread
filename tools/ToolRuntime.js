@@ -13,23 +13,30 @@
 		return data;
 	}
 
-	function capture(win) {
-		const pane = win?.ZoteroPane;
-		let selection = null, collections = null, libraryID = null, reader = null;
+	function captureItems(pane) {
 		try {
-			selection = pane.getSelectedItems().map(item => ({
+			return DeepRead._selectedItems(pane)?.map(item => ({
 				itemID: item.id, key: item.key, libraryID: item.libraryID, itemType: item.itemType,
 				title: item.getDisplayTitle() || "", parentItemID: item.parentItemID || undefined,
 				attachmentIDs: item.isRegularItem() ? item.getAttachments() : undefined
-			}));
-		} catch { /* Selection is unavailable in some windows. */ }
+			})) ?? null;
+		} catch { return null; }
+	}
+
+	function capture(win) {
+		const pane = DeepRead._getPane(win);
+		const selection = captureItems(pane), collections = DeepRead._selectedCollections(pane);
+		let libraryID = null, reader = null, multipleLibraries = false;
 		try {
-			const list = pane.getSelectedCollections?.() ?? pane.collectionsView?.getSelectedCollections?.() ?? [pane.getSelectedCollection?.()].filter(Boolean);
-			collections = list.map(c => ({ collectionID: c.id, key: c.key, libraryID: c.libraryID, name: c.name }));
-		} catch { /* Preserve the distinction between unavailable and empty. */ }
-		try { libraryID = pane.getSelectedLibraryID(); } catch { /* no library pane */ }
+			// Zotero's singular getter throws on multi-row selections, even within one library.
+			if (typeof pane?.getSelectedLibraryIDs === "function") {
+				const ids = pane.getSelectedLibraryIDs();
+				if (Array.isArray(ids) && ids.length === 1) libraryID = ids[0];
+				multipleLibraries = Array.isArray(ids) && ids.length > 1;
+			} else libraryID = pane?.getSelectedLibraryID?.() || null;
+		} catch { /* no library pane */ }
 		try { reader = DeepRead.ReaderTools?.capture(win) ?? null; } catch { /* no active reader */ }
-		return { ts: Date.now(), selection, collections, libraryID, reader };
+		return { ts: Date.now(), selection, collections, libraryID, reader, ...(multipleLibraries && { multipleLibraries }) };
 	}
 
 	function selectedItem(message, itemID) {
@@ -43,6 +50,7 @@
 	}
 
 	function libraryID(message) {
+		if (message?.multipleLibraries) throw new Error(t("请只选择一个文献库", "Select only one library"));
 		const id = message?.libraryID;
 		if (Number.isSafeInteger(id) && id > 0) return id;
 		const ids = new Set([...(message?.selection || []), ...(message?.collections || [])].map(r => r.libraryID));
@@ -172,7 +180,7 @@
 	}
 
 	DeepRead.ToolRuntime = {
-		t, capture, selectedItem, libraryID, assertEditable, validate, stableJSON, applyRows, review,
+		t, capture, captureItems, selectedItem, libraryID, assertEditable, validate, stableJSON, applyRows, review,
 		applyReviewed(tool, plan, picked, stillAuthorized) {
 			const allowed = new Set(picked);
 			const run = pendingWrite.then(() => {

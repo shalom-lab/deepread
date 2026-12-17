@@ -256,35 +256,23 @@
 			return out;
 		},
 
-		_selection(doc) {
-			try {
-				const pane = doc.defaultView.frameElement.ownerDocument.defaultView.ZoteroPane;
-				return pane.getSelectedItems().map(item => ({
-					itemID: item.id,
-					key: item.key,
-					libraryID: item.libraryID,
-					itemType: item.itemType,
-					title: item.getDisplayTitle() || "",
-					parentItemID: item.parentItemID || undefined,
-					attachmentIDs: item.isRegularItem() ? item.getAttachments() : undefined
-				}));
-			} catch (e) {
-				return null;
-			}
+		_hostWindow(doc) {
+			try { return doc?.defaultView?.frameElement?.ownerDocument?.defaultView; }
+			catch { return null; }
 		},
 
 		_selectedCollections(doc) {
-			const pane = doc?.defaultView?.frameElement?.ownerDocument?.defaultView?.ZoteroPane;
-			const rows = pane?.getSelectedCollections?.() ?? pane?.collectionsView?.getSelectedCollections?.()
-				?? [pane?.getSelectedCollection?.()].filter(Boolean);
-			return rows.map(c => ({ collectionID: c.id, key: c.key, libraryID: c.libraryID, name: c.name }));
+			return DeepRead._selectedCollections(DeepRead._getPane(this._hostWindow(doc))) ?? [];
 		},
 
 		_showSelection(el, records, collections = false) {
 			if (!el) return;
 			const n = records?.length;
 			el.hidden = n === 0;
-			if (el.hidden) return;
+			if (el.hidden) {
+				el.textContent = el.title = "";
+				return;
+			}
 			if (!records) {
 				el.textContent = this._t("无法读取当前选区", "Selection unavailable");
 				el.title = "";
@@ -299,16 +287,20 @@
 		},
 
 		refreshSelection(frame, collectionOnly = false) {
-			const doc = frame && frame.contentDocument;
+			let doc;
+			try { doc = frame?.contentDocument; }
+			catch { return; } // The frame was detached during a selection event.
 			const el = doc && doc.querySelector("[data-role='selection']");
 			if (!el) return;
 			const collections = this._selectedCollections(doc);
 			const badge = doc.querySelector("[data-role='collection']");
 			const identity = JSON.stringify(collections);
-			if (collectionOnly && badge.dataset.id === identity) return;
-			badge.dataset.id = identity;
+			if (collectionOnly && badge?.dataset.id === identity) return;
+			const items = DeepRead.ToolRuntime.captureItems(DeepRead._getPane(this._hostWindow(doc)));
+			// Retry a transient item read on the next tick even if the collection is unchanged.
+			if (badge) badge.dataset.id = items ? identity : "";
 			this._showSelection(badge, collections, true);
-			this._showSelection(el, this._selection(doc));
+			this._showSelection(el, items);
 		},
 
 		_doc() {
@@ -329,6 +321,7 @@
 			this._frame = frame;
 			const gen = ++this._gen;
 			this._mountAsync(frame, gen).catch(e => {
+				if (gen !== this._gen || frame.isConnected === false) return;
 				DeepRead.log("SidebarChat.mount: " + (e.message || e) + "\n" + (e.stack || ""));
 				DeepRead.showAlert("DeepRead", this._t("对话面板打开失败：", "Chat panel failed: ") + (e.message || e));
 			});
@@ -336,7 +329,7 @@
 
 		async _mountAsync(frame, gen) {
 			await this.load();
-			if (gen !== this._gen || frame !== this._frame) return;
+			if (gen !== this._gen || frame !== this._frame || frame.isConnected === false) return;
 			const doc = frame.contentDocument;
 			const win = frame.contentWindow;
 			if (!doc || !win) throw new Error("chat frame not ready");
@@ -352,6 +345,7 @@
 			this._bind(doc);
 			this.refreshSelection(frame);
 			await this._fillPresets(doc);
+			if (gen !== this._gen || this._doc() !== doc) return;
 			if (this._busy) this._setBusy(doc, true);
 			this._refreshMcpStatus();
 		},
@@ -1425,7 +1419,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			if (this._busy) return;
 			const message = String(text || "").trim();
 			if (!message) return;
-			const context = DeepRead.ToolRuntime.capture(doc?.defaultView?.frameElement?.ownerDocument?.defaultView);
+			const context = DeepRead.ToolRuntime.capture(this._hostWindow(doc));
 			return this._completeTurn({ role: "user", content: message, ...context }, { input, draft: text });
 		},
 
