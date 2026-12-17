@@ -117,16 +117,20 @@ try {
 	check(before > 0 && itemMenu.scrollTop === before, "pin reset scroll position");
 	check(records.item[14].pinOrder && !records.item[0].pinOrder, "pinned a different duplicate");
 	side._showTab("settings");
+	const links = [...doc.querySelectorAll('[data-role="preset-admin"] > .btn-link')];
+	check(links.map(b => b.dataset.act).join() === "open-prefs,copy-note-css,mcp-release,star-project", "missing settings links");
+	check(links.every((b, i) => b.textContent.trim() && (!i || b.offsetTop > links[i - 1].offsetTop)), "settings links should occupy four rows");
 	const editor = find(".deepread-preset-editor");
 	const editItem = DeepRead._createPresetEditor(document, false);
-	editItem.style.width = "246px";
+	editItem.style.width = "214px";
 	document.body.appendChild(editItem);
 	for (const [panel, key] of [[editor, "side"], [editItem, "item"]]) {
 		const action = id => panel.querySelector('[data-act="preset-' + id + '"]');
 		const list = panel.querySelector("select"), name = panel.querySelector("input"), body = panel.querySelector("textarea");
 		const buttons = [...panel.querySelectorAll(".dr-actions button")];
 		check(buttons.length === 4 && buttons.every(b => b.querySelector("svg") && b.title && b.title === b.getAttribute("aria-label") && !b.textContent.trim()), "missing icon or title");
-		check(buttons.every(b => b.offsetTop === buttons[0].offsetTop) && panel.scrollWidth <= panel.clientWidth, "toolbar overflow");
+		check(buttons.every(b => b.offsetTop === buttons[0].offsetTop), key + " toolbar wrapped");
+		check(panel.scrollWidth <= panel.clientWidth, key + " editor overflow " + panel.scrollWidth + "/" + panel.clientWidth);
 		check(action("default").disabled && action("default").getAttribute("aria-pressed") === "true", "wrong default");
 		const count = records[key].length;
 		const change = (el, value) => { el.value = value; el.dispatchEvent(new Event("input")); };

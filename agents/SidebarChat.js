@@ -412,6 +412,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 .btn-ghost:hover { background: #f4f4f5; }
 .btn-primary { background: #5744e6; color: #fff; border-color: #5744e6; }
 .btn:disabled { opacity: .45; cursor: default; }
+.btn-link { flex:none;border:none;background:none;padding:4px 0 0;font:inherit;color:#5744e6;cursor:pointer;text-align:left; }
+.btn-link:hover { text-decoration:underline; }
 .iconbtn { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 6px; }
 .iconbtn svg { display: block; }
 .bubble { box-sizing: border-box; min-width: 0; max-width: 92%; padding: 6px 10px 8px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; }
@@ -490,7 +492,12 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
       </div>
     </div>
   </div>
-  <div class="pane admin" data-role="preset-admin" hidden></div>
+  <div class="pane admin" data-role="preset-admin" hidden>
+    <button type="button" class="btn-link" data-act="open-prefs">${this._esc(this._t("打开 API Key 设置…", "Open API Key settings…"))}</button>
+    <button type="button" class="btn-link" data-act="copy-note-css">${this._esc(this._t("复制 Zotero 笔记样式（CSS）", "Copy Zotero note styles (CSS)"))}</button>
+    <button type="button" class="btn-link" data-act="mcp-release">${this._esc(this._t("查看 Zotero MCP 插件发布页 ↗", "View the Zotero MCP plugin release ↗"))}</button>
+    <button type="button" class="btn-link" data-act="star-project">${this._esc(DeepRead.getString("star-project"))}</button>
+  </div>
 </div>
 </body>
 </html>`;
@@ -554,9 +561,13 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			on("del-chat", () => this._deleteChat());
 			on("tab-chat", () => this._showTab("chat"));
 			on("tab-settings", () => this._showTab("settings"));
+			on("open-prefs", () => DeepRead.openPreferencePane());
+			on("copy-note-css", () => this._copyNoteCSS(doc));
+			on("mcp-release", () => Zotero.launchURL("https://github.com/cookjohn/zotero-mcp/releases/latest"));
+			on("star-project", () => DeepRead.openProjectPage());
 			on("fold-all", () => this._foldAll());
 			const admin = root.querySelector('[data-role="preset-admin"]');
-			admin.replaceChildren(DeepRead._createPresetEditor(doc, true), DeepRead._presetLinks(doc, true));
+			admin.prepend(DeepRead._createPresetEditor(doc, true));
 			this._paintModel(doc);
 			syncPresetButtons();
 		},

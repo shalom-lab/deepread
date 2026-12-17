@@ -1690,7 +1690,7 @@ DeepRead = {
 		return svg;
 	},
 
-	_presetLinks(doc, sidebar) {
+	_presetLinks(doc) {
 		const zh = this._locale === "zh";
 		const row = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
 		row.className = "deepread-preset-links";
@@ -1709,10 +1709,6 @@ DeepRead = {
 		};
 		const settings = link("open-prefs", "", zh ? "打开 DeepRead 设置（API Key、MCP）" : "Open DeepRead settings (API keys, MCP)", () => this.openPreferencePane());
 		settings.appendChild(this._presetIcon(doc, "M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0", 19));
-		if (sidebar) {
-			link("copy-note-css", zh ? "笔记样式" : "Note CSS", zh ? "复制 Zotero 笔记样式（CSS）" : "Copy Zotero note styles (CSS)", () => this.SidebarChat._copyNoteCSS(doc));
-			link("mcp-release", "Zotero MCP ↗", zh ? "查看 Zotero MCP 插件发布页" : "View the Zotero MCP release", () => Zotero.launchURL("https://github.com/cookjohn/zotero-mcp/releases/latest"));
-		}
 		link("star-project", "GitHub ↗", this.getString("star-project"), () => this.openProjectPage());
 		return row;
 	},
@@ -1724,11 +1720,11 @@ DeepRead = {
 		root.className = "deepread-preset-editor";
 		style.textContent = `
 			.deepread-preset-editor { display:flex;flex-direction:column;gap:7px;min-width:0;flex:none;font:12px/1.45 system-ui,sans-serif }
-			.deepread-preset-editor .dr-actions { display:flex;align-items:center;gap:3px;flex-wrap:wrap }
-			.deepread-preset-editor strong { margin-inline-end:auto;font-size:13px }
+			.deepread-preset-editor .dr-actions { display:flex;align-items:center;gap:3px }
+			.deepread-preset-editor strong { flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px }
 			.deepread-preset-editor .dr-actions button {
 				display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
-				width:29px;height:29px;min-width:0;min-height:0;margin:0;padding:0;appearance:none;
+				flex:none;width:29px;height:29px;min-width:0;min-height:0;margin:0;padding:0;appearance:none;
 				border:0;border-radius:5px;background:transparent;color:inherit;cursor:pointer
 			}
 			.deepread-preset-editor .dr-actions button:enabled:hover { color:#5744e6;background:#efedff }
@@ -2369,7 +2365,7 @@ DeepRead = {
 			configStatusDiv.className = "deepread-config-status-cls";
 			configStatusDiv.style.cssText = "font:12px/1.5 system-ui;overflow-wrap:anywhere";
 			details.append(summary, configStatusDiv);
-			presetTabContent.append(details, this._presetLinks(doc, false));
+			presetTabContent.append(details, this._presetLinks(doc));
 			container.appendChild(presetTabContent);
 
 			// ==================== 对话阅读 Tab (chatTabContent) ====================
