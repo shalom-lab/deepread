@@ -50,12 +50,9 @@ DeepRead = {
 			"untitled": "\u672a\u547d\u540d",
 			"tab-chat": "\u5bf9\u8bdd",
 			"tab-presets": "\u8bbe\u7f6e",
-			"presets-header": "\u5df2\u4fdd\u5b58\u7684\u9884\u8bbe\u63d0\u793a\u8bcd(Prompt):",
 			"preset-name-placeholder": "\u9884\u8bbe\u540d\u79f0",
-			"preset-prompt-placeholder": "Prompt \u5185\u5bb9...",
 			"btn-add-preset": "\u65b0\u5efa\u9884\u8bbe",
 			"btn-save-changes": "\u4fdd\u5b58\u4fee\u6539",
-			"btn-delete-preset": "\u5220\u9664\u9009\u4e2d",
 			"btn-run": "\u53d1\u9001",
 			"btn-fill-input": "\u586b\u5165",
 			"btn-running": "\u5904\u7406\u4e2d...",
@@ -85,19 +82,13 @@ DeepRead = {
 			"input-placeholder": "\u8f93\u5165\u4f60\u60f3\u4e86\u89e3\u7684\u5185\u5bb9\uff0c\u4f8b\u5982\u201c\u5e2e\u6211\u603b\u7ed3\u8fd9\u7bc7\u6587\u7ae0\u201d\u3002",
 			"alert-title": "DeepRead",
 			"alert-no-apikey": "\u8bf7\u5148\u5728\u8bbe\u7f6e\u4e2d\u914d\u7f6e API Key",
-			"alert-empty-fields": "\u540d\u79f0\u548c\u5185\u5bb9\u4e0d\u80fd\u4e3a\u7a7a",
-			"alert-add-ok": "\u6dfb\u52a0\u6210\u529f \u2705",
-			"alert-save-ok": "\u4fee\u6539\u4fdd\u5b58\u6210\u529f \u2705",
-			"alert-delete-ok": "\u5220\u9664\u6210\u529f \ud83d\uddd1\ufe0f",
 			"alert-min-presets": "\u81f3\u5c11\u4fdd\u7559\u4e00\u4e2a\u9884\u8bbe",
-			"alert-select-first": "\u8bf7\u5148\u5728\u4e0a\u65b9\u5217\u8868\u4e2d\u9009\u62e9\u4e00\u9879",
 			"alert-check-note": "\u8bf7\u5148\u52fe\u9009\u8981\u5b58\u4e3a\u7b14\u8bb0\u7684\u6d88\u606f",
 			"alert-note-ok": "\u5df2\u6210\u529f\u5c06 {count} \u6761\u6d88\u606f\u5b58\u4e3a\u7b14\u8bb0 \u2705",
 			"alert-check-del": "\u8bf7\u5148\u52fe\u9009\u8981\u5220\u9664\u7684\u6d88\u606f",
 			"alert-check-preset": "\u8bf7\u5148\u52fe\u9009\u8981\u5b58\u4e3a\u9884\u8bbe\u7684\u6d88\u606f\uff08\u5efa\u8bae\u52fe\u9009\u60a8\u53d1\u9001\u7684\u63d0\u793a\u8bcd\uff09",
 			"alert-preset-name-prompt": "\u8bf7\u8f93\u5165\u65b0\u9884\u8bbe\u7684\u540d\u79f0\uff1a",
 			"alert-preset-name-default": "\u65b0\u9884\u8bbe",
-			"alert-preset-ok": "\u5df2\u6210\u529f\u4fdd\u5b58\u4e3a\u65b0\u9884\u8bbe \"{name}\" \u2705",
 			"confirm-clear": "\u786e\u5b9a\u8981\u6e05\u7a7a\u5f53\u524d\u6587\u732e\u7684\u6240\u6709\u5bf9\u8bdd\u8bb0\u5f55\u5417\uff1f\u6b64\u64cd\u4f5c\u4e0d\u53ef\u6062\u590d\u3002",
 			"confirm-delete-selected": "\u786e\u5b9a\u8981\u5220\u9664\u9009\u4e2d\u7684\u6d88\u606f\u5417\uff1f",
 			"cleared": "\u8bb0\u5f55\u5df2\u6e05\u7a7a\u3002",
@@ -128,12 +119,9 @@ DeepRead = {
 			"untitled": "Untitled",
 			"tab-chat": "Chat",
 			"tab-presets": "Presets",
-			"presets-header": "Saved Prompt Presets:",
 			"preset-name-placeholder": "Preset Name",
-			"preset-prompt-placeholder": "Prompt content...",
 			"btn-add-preset": "New Preset",
 			"btn-save-changes": "Save Changes",
-			"btn-delete-preset": "Delete Selected",
 			"btn-run": "Send",
 			"btn-fill-input": "Fill",
 			"btn-running": "Processing...",
@@ -163,19 +151,13 @@ DeepRead = {
 			"input-placeholder": "Ask anything, e.g. \"Summarize this paper for me.\"",
 			"alert-title": "DeepRead",
 			"alert-no-apikey": "Please configure your API Key in settings first.",
-			"alert-empty-fields": "Name and content cannot be empty.",
-			"alert-add-ok": "Added successfully \u2705",
-			"alert-save-ok": "Changes saved \u2705",
-			"alert-delete-ok": "Deleted \ud83d\uddd1\ufe0f",
 			"alert-min-presets": "At least one preset must be kept.",
-			"alert-select-first": "Please select an item from the list above first.",
 			"alert-check-note": "Please check the messages you want to save as a note.",
 			"alert-note-ok": "Successfully saved {count} message(s) as a note \u2705",
 			"alert-check-del": "Please check the messages you want to delete.",
 			"alert-check-preset": "Please check the messages to save as a preset (recommend selecting your own prompts).",
 			"alert-preset-name-prompt": "Enter a name for the new preset:",
 			"alert-preset-name-default": "New Preset",
-			"alert-preset-ok": "Successfully saved as new preset \"{name}\" \u2705",
 			"confirm-clear": "Are you sure you want to clear all chat history for this item? This action cannot be undone.",
 			"confirm-delete-selected": "Are you sure you want to delete the selected messages?",
 			"cleared": "History cleared.",
@@ -1695,6 +1677,251 @@ DeepRead = {
 		return pending;
 	},
 
+	_presetIcon(doc, path, size = 17) {
+		const ns = "http://www.w3.org/2000/svg";
+		const svg = doc.createElementNS(ns, "svg"), shape = doc.createElementNS(ns, "path");
+		for (const [key, value] of Object.entries({ width: size, height: size, viewBox: "0 0 24 24", fill: "none",
+			stroke: "currentColor", "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-linecap": "round", "aria-hidden": true })) {
+			svg.setAttribute(key, value);
+		}
+		svg.style.pointerEvents = "none";
+		shape.setAttribute("d", path);
+		svg.appendChild(shape);
+		return svg;
+	},
+
+	_presetLinks(doc, sidebar) {
+		const zh = this._locale === "zh";
+		const row = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
+		row.className = "deepread-preset-links";
+		row.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;border-top:1px solid #ddd;padding:6px 0";
+		const link = (id, text, title, run) => {
+			const btn = doc.createElementNS("http://www.w3.org/1999/xhtml", "button");
+			btn.type = "button";
+			btn.dataset.act = id;
+			btn.title = title;
+			btn.setAttribute("aria-label", title);
+			btn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:0;min-height:25px;cursor:pointer;appearance:none;border:0;padding:0;margin:0;background:transparent;color:#5744e6;font:12px system-ui";
+			btn.textContent = text;
+			btn.onclick = run;
+			row.appendChild(btn);
+			return btn;
+		};
+		const settings = link("open-prefs", "", zh ? "打开 DeepRead 设置（API Key、MCP）" : "Open DeepRead settings (API keys, MCP)", () => this.openPreferencePane());
+		settings.appendChild(this._presetIcon(doc, "M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0", 19));
+		if (sidebar) {
+			link("copy-note-css", zh ? "笔记样式" : "Note CSS", zh ? "复制 Zotero 笔记样式（CSS）" : "Copy Zotero note styles (CSS)", () => this.SidebarChat._copyNoteCSS(doc));
+			link("mcp-release", "Zotero MCP ↗", zh ? "查看 Zotero MCP 插件发布页" : "View the Zotero MCP release", () => Zotero.launchURL("https://github.com/cookjohn/zotero-mcp/releases/latest"));
+		}
+		link("star-project", "GitHub ↗", this.getString("star-project"), () => this.openProjectPage());
+		return row;
+	},
+
+	_createPresetEditor(doc, sidebar) {
+		const t = (zh, en) => this._locale === "zh" ? zh : en;
+		const create = tag => doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
+		const root = create("div"), style = create("style"), bar = create("div"), heading = create("strong");
+		root.className = "deepread-preset-editor";
+		style.textContent = `
+			.deepread-preset-editor { display:flex;flex-direction:column;gap:7px;min-width:0;flex:none;font:12px/1.45 system-ui,sans-serif }
+			.deepread-preset-editor .dr-actions { display:flex;align-items:center;gap:3px;flex-wrap:wrap }
+			.deepread-preset-editor strong { margin-inline-end:auto;font-size:13px }
+			.deepread-preset-editor .dr-actions button {
+				display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+				width:29px;height:29px;min-width:0;min-height:0;margin:0;padding:0;appearance:none;
+				border:0;border-radius:5px;background:transparent;color:inherit;cursor:pointer
+			}
+			.deepread-preset-editor .dr-actions button:enabled:hover { color:#5744e6;background:#efedff }
+			.deepread-preset-editor .dr-actions button:focus-visible { outline:2px solid #7966ea;outline-offset:0 }
+			.deepread-preset-editor .dr-actions button:disabled { opacity:.36;cursor:default }
+			.deepread-preset-editor .dr-actions [data-act="preset-save"]:enabled { background:#5744e6;color:white }
+			.deepread-preset-editor .dr-actions [aria-pressed="true"]:disabled { color:#c47a08;opacity:1 }
+			.deepread-preset-editor .dr-actions [data-act="preset-del"] { margin-inline-start:6px;color:#b42318 }
+			.deepread-preset-editor .dr-actions [data-act="preset-del"]:enabled:hover { color:#a61b13;background:#ffefed }
+			.deepread-preset-editor :is(select,input,textarea) {
+				box-sizing:border-box;width:100%;min-width:0;margin:0;padding:6px 8px;
+				font:inherit;color:inherit;background:transparent;border:1px solid #cfcfd6;border-radius:5px
+			}
+			.deepread-preset-editor select { height:120px;padding:3px }
+			.deepread-preset-editor option { padding:3px 5px;border-radius:3px;overflow:hidden;text-overflow:ellipsis }
+			.deepread-preset-editor textarea { min-height:106px;max-height:400px;resize:vertical }
+			.deepread-preset-editor [role=status]:empty { display:none }
+			.deepread-preset-editor [role=status] { font-size:11px;overflow-wrap:anywhere }
+			.deepread-preset-links button:hover { text-decoration:underline }
+			.deepread-preset-links button:is(:hover,:focus-visible) svg { background:#efedff;border-radius:3px }
+		`;
+		bar.className = "dr-actions";
+		heading.textContent = sidebar ? t("浮窗预设", "Chat presets") : t("阅读预设", "Reading presets");
+		bar.appendChild(heading);
+		const label = (button, title) => {
+			button.title = title;
+			button.setAttribute("aria-label", title);
+		};
+		const action = (id, path) => {
+			const button = create("button");
+			button.type = "button";
+			button.dataset.act = "preset-" + id;
+			button.appendChild(this._presetIcon(doc, path));
+			bar.appendChild(button);
+			return button;
+		};
+		const add = action("add", "M12 4v16M4 12h16");
+		const save = action("save", "M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v6h7V3M7 21v-8h10v8");
+		const star = action("default", "M12 2.5l3 6.2 6.9 1-5 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-5-4.8 6.9-1Z");
+		const del = action("del", "M3 6h18M9 6V3h6v3M5 6l1.5 15h11L19 6M10 10v7M14 10v7");
+		const list = create("select"), name = create("input"), body = create("textarea"), status = create("div");
+		list.dataset.role = "preset-list";
+		list.size = 5;
+		list.setAttribute("aria-label", heading.textContent);
+		if (!sidebar) list.id = "deepread-manage-list";
+		name.dataset.role = "preset-name";
+		body.dataset.role = "preset-body";
+		name.placeholder = this.getString("preset-name-placeholder");
+		body.placeholder = t("预设内容", "Preset prompt");
+		for (const field of [name, body]) field.setAttribute("aria-label", field.placeholder);
+		status.setAttribute("role", "status");
+		root.append(style, bar, list, name, body, status);
+		const chat = this.SidebarChat;
+		const presets = () => sidebar ? chat._presets : this.cachedPresets;
+		const isDefault = (p, i) => sidebar ? p.id === chat._defaultPresetId : i === 0;
+		let current, timer;
+		const changed = () => name.value !== (current?.name || "") || body.value !== (current?.prompt || "");
+		const sync = () => {
+			const active = !!current && isDefault(current, list.selectedIndex);
+			const builtin = sidebar && current?.id === "builtin-organize";
+			const valid = !!(name.value.trim() && body.value.trim());
+			const dirty = changed();
+			add.disabled = !current || (dirty && !valid);
+			save.disabled = !valid || !dirty;
+			star.disabled = !current || active || dirty;
+			del.disabled = !current || builtin || presets().length <= 1;
+			star.setAttribute("aria-pressed", String(active));
+			star.firstChild.setAttribute("fill", active ? "currentColor" : "none");
+			label(add, current && dirty ? t("另存为新预设", "Save as new preset") : this.getString("btn-add-preset"));
+			label(save, current ? this.getString("btn-save-changes") : t("保存新预设", "Save new preset"));
+			label(star, active ? t("当前默认预设", "Current default") : dirty && current ? t("保存后可设为默认", "Save before setting as default") : this.getString("btn-set-default"));
+			label(del, builtin ? t("内置预设不可删除", "Built-in preset cannot be deleted") :
+				del.disabled && current ? this.getString("alert-min-presets") : t("删除预设", "Delete preset"));
+		};
+		const read = () => {
+			current = presets()[list.selectedIndex];
+			name.value = current?.name || "";
+			body.value = current?.prompt || "";
+			status.textContent = "";
+			sync();
+		};
+		root.refresh = (index = list.selectedIndex) => {
+			const rows = presets();
+			list.replaceChildren();
+			rows.forEach((p, i) => {
+				const opt = create("option");
+				opt.value = String(i);
+				opt.textContent = (isDefault(p, i) ? "★ " : "") + p.name +
+					(sidebar && p.id === "builtin-organize" ? t("（内置）", " (built-in)") : "");
+				opt.title = opt.textContent;
+				list.appendChild(opt);
+			});
+			list.selectedIndex = rows[index] ? index : rows.findIndex(isDefault);
+			read();
+		};
+		list.onchange = read;
+		name.oninput = body.oninput = () => { status.textContent = ""; sync(); };
+		const commit = async button => {
+			if (root.hasAttribute("aria-busy") || button.disabled) return;
+			if (button === add && !changed()) {
+				list.selectedIndex = -1;
+				read();
+				name.focus();
+				return;
+			}
+			let index = list.selectedIndex;
+			root.setAttribute("aria-busy", "true");
+			list.disabled = name.disabled = body.disabled = true;
+			for (const btn of [add, save, star, del]) btn.disabled = true;
+			doc.defaultView.clearTimeout(timer);
+			status.textContent = "";
+			try {
+				if (button === del && !await this._confirmPresetDelete(doc, current.name)) return;
+				await this._presetPinWrite;
+				let { presets: rows, defaultId } = await this.Store.readPresets(sidebar);
+				const p = rows[index];
+				if (current && (p?.id !== current.id || p?.name !== current.name || p?.prompt !== current.prompt)) {
+					throw Error(t("预设已变更，请重新选择", "Preset changed. Select it again."));
+				}
+				if (button === del) {
+					if (rows.length <= 1) throw Error(this.getString("alert-min-presets"));
+					rows.splice(index, 1);
+					index = Math.min(index, rows.length - 1);
+				} else if (button === star) {
+					if (sidebar) defaultId = p.id;
+					else { rows.unshift(...rows.splice(index, 1)); index = 0; }
+				} else {
+					const fields = { name: name.value.trim(), prompt: body.value.trim() };
+					if (!current || button === add) {
+						if (sidebar) fields.id = chat._newId();
+						index = rows.push(fields) - 1;
+					} else rows[index] = { ...p, ...fields };
+				}
+				if (sidebar) {
+					await chat.savePrompts(rows, defaultId);
+					const picker = doc.querySelector('[data-role="preset"]');
+					chat._paintPresetPicker(picker, button === star ? chat._defaultPresetId : picker.value);
+				} else {
+					await this.savePromptPresets(rows);
+					this._paintItemPresetPickers(doc, button === star || button === del);
+					for (const other of doc.querySelectorAll(".deepread-preset-editor")) {
+						if (other !== root) other.refreshIfClean();
+					}
+				}
+				root.refresh(index);
+				status.style.color = "#187555";
+				status.textContent = button === del ? t("已删除", "Deleted") : t("已保存", "Saved");
+				timer = doc.defaultView.setTimeout(() => { status.textContent = ""; }, 1800);
+			} catch (e) {
+				status.style.color = "#b42318";
+				status.textContent = e.message || String(e);
+			} finally {
+				root.removeAttribute("aria-busy");
+				list.disabled = name.disabled = body.disabled = false;
+				sync();
+			}
+		};
+		for (const button of [add, save, star, del]) button.onclick = () => commit(button);
+		root.refreshIfClean = () => { if (!changed() && !root.hasAttribute("aria-busy")) root.refresh(); };
+		root.refresh();
+		return root;
+	},
+
+	_confirmPresetDelete(doc, name) {
+		return new Promise(resolve => {
+			const zh = this._locale === "zh";
+			const create = tag => doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
+			const dialog = create("dialog"), text = create("div"), buttons = create("div");
+			dialog.className = "deepread-delete-preset";
+			dialog.style.cssText = "width:min(285px,88vw);padding:16px;border:1px solid #ddd;border-radius:8px;font:13px/1.6 system-ui;overflow-wrap:anywhere;background:white;color:#222";
+			text.textContent = zh ? `删除预设「${name}」？此操作无法撤销。` : `Delete “${name}”? This cannot be undone.`;
+			dialog.setAttribute("aria-label", text.textContent);
+			buttons.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:14px";
+			const finish = remove => {
+				dialog.close();
+				dialog.remove();
+				resolve(remove);
+			};
+			for (const remove of [false, true]) {
+				const btn = create("button");
+				btn.type = "button";
+				btn.textContent = remove ? (zh ? "删除" : "Delete") : (zh ? "取消" : "Cancel");
+				btn.style.cssText = "border:0;border-radius:5px;padding:5px 12px;cursor:pointer;" + (remove ? "background:#b42318;color:white" : "background:#eee;color:#333");
+				btn.onclick = () => finish(remove);
+				buttons.appendChild(btn);
+			}
+			dialog.append(text, buttons);
+			dialog.oncancel = e => { e.preventDefault(); finish(false); };
+			(doc.body || doc.documentElement).appendChild(dialog);
+			dialog.showModal();
+		});
+	},
+
 	_presetPinButton(doc, preset, onClick, compact = false) {
 		const pinned = preset.pinOrder > 0;
 		const pin = doc.createElementNS("http://www.w3.org/1999/xhtml", "button");
@@ -1708,22 +1935,9 @@ DeepRead = {
 			width:${compact ? 21 : 24}px;height:${compact ? "auto" : "23px"};min-width:0;min-height:0;
 			border:0;border-radius:4px;margin:0;padding:0;appearance:none;cursor:pointer;
 			background:transparent;color:${pinned ? "#5945d5" : "#737780"};`;
-		const ns = "http://www.w3.org/2000/svg";
-		const svg = doc.createElementNS(ns, "svg");
-		svg.setAttribute("viewBox", "0 0 24 24");
-		svg.setAttribute("width", compact ? "13" : "15");
-		svg.setAttribute("height", compact ? "13" : "15");
-		svg.setAttribute("aria-hidden", "true");
-		svg.style.pointerEvents = "none";
-		const shape = doc.createElementNS(ns, "path");
-		shape.setAttribute("d", "M7 3h10v2l-1.5 1v5l3.5 3v1H5v-1l3.5-3V6L7 5Z M12 15v7");
-		shape.setAttribute("transform", "rotate(35 12 12)");
-		shape.setAttribute("stroke", "currentColor");
-		shape.setAttribute("stroke-width", "1.8");
-		shape.setAttribute("stroke-linecap", "round");
-		shape.setAttribute("stroke-linejoin", "round");
-		shape.setAttribute("fill", pinned ? "currentColor" : "none");
-		svg.appendChild(shape);
+		const svg = this._presetIcon(doc, "M7 3h10v2l-1.5 1v5l3.5 3v1H5v-1l3.5-3V6L7 5Z M12 15v7", compact ? 13 : 15);
+		svg.firstChild.setAttribute("transform", "rotate(35 12 12)");
+		if (pinned) svg.setAttribute("fill", "currentColor");
 		pin.appendChild(svg);
 		pin.onmouseenter = () => { pin.style.background = "#e4dfff"; };
 		pin.onmouseleave = () => { pin.style.background = "transparent"; };
@@ -2124,7 +2338,7 @@ DeepRead = {
 			chatTabContent.style.cssText = `display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; width: 100%; max-width: 100%; overflow-x: hidden;`;
 
 			const presetTabContent = doc.createElement("div");
-			presetTabContent.style.cssText = `display: none; flex-direction: column; flex: 1; min-height: 0; gap: 8px;`;
+			presetTabContent.style.cssText = `display:none;flex-direction:column;flex:1;min-height:0;min-width:0;gap:8px;overflow:auto;`;
 
 			const tabChatBtn = createTabBtn(_t("tab-chat"), () => {
 				chatTabContent.style.display = "flex";
@@ -2134,7 +2348,7 @@ DeepRead = {
 			const tabPresetBtn = createTabBtn(_t("tab-presets"), () => {
 				chatTabContent.style.display = "none";
 				presetTabContent.style.display = "flex";
-				refreshManageList(); // 每次切换过去时刷新列表
+				editor.refreshIfClean();
 				this._refreshConfigStatus(doc); // 刷新当前模型状态展示
 			});
 
@@ -2145,168 +2359,18 @@ DeepRead = {
 			// ==================== 预设管理 Tab (presetTabContent) ====================
 			await this.loadPromptPresets();
 
-			const manageListBox = doc.createElement("select");
-			manageListBox.id = "deepread-manage-list";
-			manageListBox.size = 6;
-			manageListBox.style.cssText = `width: 100%; font-size: 12px; padding: 4px; border: 1px solid #ccc; border-radius: 4px; outline: none; background: #fff; min-height: 100px;`;
-			
-			// [同步填充] 立即利用已加载的缓存填充列表，不等待异步
-			if (this.cachedPresets && this.cachedPresets.length > 0) {
-				this.cachedPresets.forEach((p, i) => {
-					const opt = doc.createElement("option");
-					opt.value = String(i);
-					const mark = (i === 0) ? _t("default-mark") : "";
-					opt.textContent = p.name + mark;
-					manageListBox.appendChild(opt);
-				});
-			} else {
-				this.log("DEBUG: cachedPresets is empty during initial creation.");
-			}
-
-			const mNameInput = doc.createElement("input");
-			mNameInput.type = "text";
-			mNameInput.placeholder = _t("preset-name-placeholder");
-			mNameInput.style.cssText = `width: 100%; font-size: 12px; padding: 4px; box-sizing: border-box;`;
-
-			const mPromptInput = doc.createElement("textarea");
-			mPromptInput.placeholder = _t("preset-prompt-placeholder");
-			mPromptInput.style.cssText = `width: 100%; min-height: 80px; max-height: 400px; font-size: 12px; padding: 4px; resize: vertical; box-sizing: border-box;`;
-
-			const mBtnRow = doc.createElement("div");
-			mBtnRow.style.cssText = `display: flex; gap: 6px;`;
-
-			const mAddBtn = doc.createElement("button");
-			mAddBtn.textContent = _t("btn-add-preset");
-			mAddBtn.className = "zotero-button";
-			mAddBtn.style.cssText = `flex: 1; padding: 4px; cursor: pointer; color: #1565c0;`;
-
-			const mSaveBtn = doc.createElement("button");
-			mSaveBtn.textContent = _t("btn-save-changes");
-			mSaveBtn.className = "zotero-button";
-			mSaveBtn.style.cssText = `flex: 1; padding: 4px; cursor: pointer;`;
-
-			const mDelBtn = doc.createElement("button");
-			mDelBtn.textContent = _t("btn-delete-preset");
-			mDelBtn.className = "zotero-button";
-			mDelBtn.style.cssText = `flex: 1; padding: 4px; cursor: pointer; color: #b71c1c;`;
-
-			const mDefaultBtn = doc.createElement("button");
-			mDefaultBtn.textContent = _t("btn-set-default");
-			mDefaultBtn.className = "zotero-button";
-			mDefaultBtn.style.cssText = `flex: 1; padding: 4px; cursor: pointer; color: #e67e22;`;
-
-			mBtnRow.appendChild(mAddBtn);
-			mBtnRow.appendChild(mSaveBtn);
-			mBtnRow.appendChild(mDelBtn);
-			mBtnRow.appendChild(mDefaultBtn);
-
-			presetTabContent.appendChild(doc.createTextNode(_t("presets-header")));
-			presetTabContent.appendChild(manageListBox);
-			presetTabContent.appendChild(mNameInput);
-			presetTabContent.appendChild(mPromptInput);
-			presetTabContent.appendChild(mBtnRow);
-
-			// 设置页底部：仅展示当前配置（快捷切换已移到对话输入栏）
+			const editor = this._createPresetEditor(doc, false);
+			presetTabContent.appendChild(editor);
+			const details = doc.createElement("details");
+			const summary = doc.createElement("summary");
+			summary.textContent = this._locale === "zh" ? "当前模型配置" : "Model settings";
+			summary.style.cssText = "cursor:pointer;font-size:12px;padding:4px 0";
 			const configStatusDiv = doc.createElement("div");
 			configStatusDiv.className = "deepread-config-status-cls";
-			configStatusDiv.style.cssText = `
-				margin-top: 15px; padding: 10px; background: #f8f9fa;
-				border: 1px solid #dee2e6; border-radius: 4px;
-				font-family: Consolas, monospace; font-size: 11px; color: #666;
-				line-height: 1.4; word-break: break-all;
-			`;
-			presetTabContent.appendChild(configStatusDiv);
-
-			const openPrefsBtn = doc.createElement("button");
-			openPrefsBtn.className = "zotero-button";
-			openPrefsBtn.textContent = this._locale === "zh" ? "打开 API Key 设置…" : "Open API Key settings…";
-			openPrefsBtn.style.cssText = "width:100%; padding:4px; cursor:pointer; margin-top:8px;";
-			openPrefsBtn.addEventListener("click", () => this.openPreferencePane());
-			presetTabContent.appendChild(openPrefsBtn);
-			const starBtn = doc.createElement("button");
-			starBtn.type = "button";
-			starBtn.textContent = _t("star-project");
-			starBtn.style.cssText = "align-self:flex-start; margin-top:4px; padding:4px 0; border:0; background:none; font:inherit; color:LinkText; cursor:pointer;";
-			starBtn.addEventListener("click", () => this.openProjectPage());
-			presetTabContent.appendChild(starBtn);
-
+			configStatusDiv.style.cssText = "font:12px/1.5 system-ui;overflow-wrap:anywhere";
+			details.append(summary, configStatusDiv);
+			presetTabContent.append(details, this._presetLinks(doc, false));
 			container.appendChild(presetTabContent);
-
-			// 管理列表联动
-			const refreshManageList = () => this._refreshPresetUI(doc);
-
-			manageListBox.addEventListener("change", () => {
-				const idx = parseInt(manageListBox.value, 10);
-				const p = this.cachedPresets && this.cachedPresets[idx];
-				if (p) {
-					mNameInput.value = p.name;
-					mPromptInput.value = p.prompt;
-				}
-			});
-
-			mAddBtn.addEventListener("click", async () => {
-				const name = mNameInput.value.trim();
-				const prompt = mPromptInput.value.trim();
-				if (!name || !prompt) { this.showAlert(this.getString("alert-title"), this.getString("alert-empty-fields")); return; }
-				const newList = [...(this.cachedPresets || [])];
-				newList.push({ name, prompt });
-				await this.savePromptPresets(newList);
-				refreshManageList();
-				manageListBox.value = String(newList.length - 1);
-				this.showAlert(this.getString("alert-title"), this.getString("alert-add-ok"));
-			});
-
-			mSaveBtn.addEventListener("click", async () => {
-				const idx = parseInt(manageListBox.value, 10);
-				if (isNaN(idx) || !this.cachedPresets || !this.cachedPresets[idx]) { this.showAlert(this.getString("alert-title"), this.getString("alert-select-first")); return; }
-				const name = mNameInput.value.trim();
-				const prompt = mPromptInput.value.trim();
-				if (!name || !prompt) { this.showAlert(this.getString("alert-title"), this.getString("alert-empty-fields")); return; }
-				const newList = [...this.cachedPresets];
-				newList[idx] = { ...newList[idx], name, prompt };
-				await this.savePromptPresets(newList);
-				refreshManageList();
-				manageListBox.value = String(idx);
-				this.showAlert(this.getString("alert-title"), this.getString("alert-save-ok"));
-			});
-
-			mDelBtn.addEventListener("click", async () => {
-				const idx = parseInt(manageListBox.value, 10);
-				const win = doc.defaultView || Zotero.getMainWindow();
-
-				if (isNaN(idx) || !this.cachedPresets || !this.cachedPresets[idx]) {
-					this.showAlert(this.getString("alert-title"), this.getString("alert-select-first"));
-					return;
-				}
-
-				if (!win.confirm(_t("confirm-clear"))) return; // 复用确认文案
-
-				if (this.cachedPresets.length <= 1) {
-					this.showAlert(this.getString("alert-title"), this.getString("alert-min-presets"));
-					return;
-				}
-
-				const newList = [...this.cachedPresets];
-				newList.splice(idx, 1);
-				await this.savePromptPresets(newList);
-				refreshManageList();
-				mNameInput.value = "";
-				mPromptInput.value = "";
-				this.showAlert(this.getString("alert-title"), this.getString("alert-delete-ok"));
-			});
-
-			mDefaultBtn.addEventListener("click", async () => {
-				const idx = parseInt(manageListBox.value, 10);
-				if (isNaN(idx) || !this.cachedPresets || !this.cachedPresets[idx]) { this.showAlert(_t("alert-title"), _t("alert-select-first")); return; }
-				if (idx === 0) return; // 已经是默认
-				const newList = [...this.cachedPresets];
-				const [item] = newList.splice(idx, 1);
-				newList.unshift(item); // 移到首位
-				await this.savePromptPresets(newList);
-				refreshManageList();
-				manageListBox.value = "0";
-				this.showAlert(_t("alert-title"), _t("alert-save-ok"));
-			});
 
 			// ==================== 对话阅读 Tab (chatTabContent) ====================
 
@@ -3418,31 +3482,17 @@ DeepRead = {
 		setTimeout(() => doc.addEventListener("click", hideMenu), 10);
 	},
 
-	_paintItemPresetPickers(doc) {
+	_paintItemPresetPickers(doc, useDefault = false) {
 		// Library and reader panes can coexist in one document.
 		for (const picker of doc.querySelectorAll("#deepread-preset-select")) {
-			this._fillPresetPicker(picker, this.cachedPresets, picker.value);
+			this._fillPresetPicker(picker, this.cachedPresets, useDefault ? 0 : picker.value);
 		}
 	},
 
 	async _refreshPresetUI(doc) {
-		const presets = await this.loadPromptPresets();
+		await this.loadPromptPresets();
 		this._paintItemPresetPickers(doc);
-		for (const manageList of doc.querySelectorAll("#deepread-manage-list")) {
-			const currentVal = manageList.value;
-			manageList.replaceChildren();
-			presets.forEach((p, i) => {
-				const opt = doc.createElement("option");
-				opt.value = String(i);
-				const baseName = p.name.length > 30 ? p.name.substring(0, 30) + "..." : p.name;
-				opt.textContent = baseName + (i === 0 ? this.getString("default-mark") : "");
-				opt.title = p.name; // Tooltip for full name
-				manageList.appendChild(opt);
-			});
-			if (currentVal && presets[parseInt(currentVal, 10)]) {
-				manageList.value = currentVal;
-			}
-		}
+		for (const editor of doc.querySelectorAll(".deepread-preset-editor")) editor.refreshIfClean();
 	},
 
 	_toggleMessageCollapse(wrapper, forceState) {
@@ -4360,9 +4410,6 @@ DeepRead = {
 				? (this._locale === "zh" ? "已配置" : "configured")
 				: (this._locale === "zh" ? "未配置（请到系统设置填写）" : "missing (open settings)");
 			const html = `
-				<div style="font-weight:bold; margin-bottom:4px; color:#333; border-bottom:1px solid #eee; padding-bottom:2px;">
-					${this._locale === "zh" ? "📡 当前配置（只读）" : "📡 Current Config (read-only)"}
-				</div>
 				<div style="margin:2px 0;"><b>${this._locale === "zh" ? "服务商：" : "Provider:"}</b> ${this._escapeHTML(config.provider)}</div>
 				<div style="margin:2px 0;"><b>${this._locale === "zh" ? "模型：" : "Model:"}</b> ${this._escapeHTML(config.model)}</div>
 				<div style="margin:2px 0;"><b>API Key:</b> ${keyOk ? "✓ " : "✗ "}${this._escapeHTML(keyText)}</div>

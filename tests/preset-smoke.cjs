@@ -129,6 +129,27 @@ async function exercise(dir) {
 			check(rows.length === 2 && rows[0].textContent.includes("Unsent draft"), "Stale messages after deletion");
 		}
 		report.checks.push("both panels keep matching messages after removal");
+		const editor = find(".deepread-preset-editor");
+		const action = id => editor.querySelector('[data-act="preset-' + id + '"]');
+		const list = editor.querySelector("select"), presetName = editor.querySelector("input"), body = editor.querySelector("textarea");
+		check(action("default").disabled && action("default").title && action("add").querySelector("svg"), "Missing preset actions");
+		action("add").click();
+		check(list.selectedIndex === -1 && !presetName.value && !body.value, "New preset must start empty");
+		presetName.value = "New";
+		body.value = "Test";
+		body.dispatchEvent(new win.Event("input"));
+		await action("save").onclick();
+		check(dr.cachedPresets.at(-1).prompt === "Test" && list.selectedIndex === 3, "Save failed");
+		await action("default").onclick();
+		check(dr.cachedPresets[0].name === "New" && action("default").getAttribute("aria-pressed") === "true", "Default not saved");
+		check(other.querySelector("#deepread-manage-list").options[0].textContent.includes("New"), "Default not synchronized");
+		const pending = action("del").onclick();
+		const remove = doc.querySelector("dialog.deepread-delete-preset");
+		check(remove.open && remove.textContent.includes("New"), "Delete confirmation missing");
+		remove.querySelector("button:last-child").click();
+		await pending;
+		check((await dr.loadPromptPresets()).length === 3 && dr._pinnedPresets(dr.cachedPresets).map(p => p.name).join() === "A,B", "Unexpected preset changes");
+		report.checks.push("icon actions added, saved, set default and deleted across both panes without changing pins");
 		report.ok = true;
 	} catch (e) { report.error = String(e) + "\n" + e.stack; }
 	finally { await dr.Store.close(); }

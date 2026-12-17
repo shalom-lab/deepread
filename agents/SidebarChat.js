@@ -381,11 +381,11 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 .pane.admin { justify-content: flex-start; overflow: auto; }
 .pane[hidden] { display: none !important; }
 .chatbar { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
-.chatbar input, .admin select, .admin input, .admin textarea {
+.chatbar input {
+  flex: 0 1 96px; min-width: 64px;
   width: 100%; box-sizing: border-box; border: 1px solid #d4d4d8; border-radius: 6px;
   padding: 6px 8px; font: inherit; background: #fff; color: inherit;
 }
-.chatbar input { flex: 0 1 96px; min-width: 64px; }
 .chat-tools { display: flex; gap: 2px; flex: 0 0 auto; }
 #msgs {
   flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px;
@@ -412,19 +412,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 .btn-ghost:hover { background: #f4f4f5; }
 .btn-primary { background: #5744e6; color: #fff; border-color: #5744e6; }
 .btn:disabled { opacity: .45; cursor: default; }
-.btn-danger { background: #fff; color: #b91c1c; border-color: #fecaca; }
-.btn-link { border: none; background: none; padding: 4px 0 0; font: inherit; color: #5744e6; cursor: pointer; text-align: left; }
-.btn-link:hover { text-decoration: underline; }
 .iconbtn { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 6px; }
 .iconbtn svg { display: block; }
-.admin-head { font-weight: 650; font-size: 13px; color: #27272a; }
-.admin-hint { font-size: 11px; color: #a1a1aa; line-height: 1.45; margin-top: -2px; }
-.admin select[data-role='preset-list'] {
-  flex: 0 0 auto; height: 148px; min-height: 148px; max-height: 148px;
-  padding: 4px; overflow-y: auto;
-}
-.admin textarea { min-height: 110px; resize: vertical; }
-.admin-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .bubble { box-sizing: border-box; min-width: 0; max-width: 92%; padding: 6px 10px 8px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; }
 .foldbar { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 10px; color: #71717a; user-select: none; }
 .bubble-actions { display: flex; margin-left: auto; flex-shrink: 0; }
@@ -501,23 +490,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
       </div>
     </div>
   </div>
-  <div class="pane admin" data-role="preset-admin" hidden>
-    <div class="admin-head">${this._esc(this._t("提示词预设", "Prompt presets"))}</div>
-    <div class="admin-hint">${this._esc(this._t("只服务浮层对话，和单篇阅读互不影响。", "For the floating chat only. Separate from item reading."))}</div>
-    <select data-role="preset-list" size="6"></select>
-    <input data-role="preset-name" placeholder="${this._esc(this._t("预设名称", "Preset name"))}" />
-    <textarea data-role="preset-body" placeholder="${this._esc(this._t("预设内容", "Preset prompt"))}"></textarea>
-    <div class="admin-actions">
-      <button type="button" class="btn btn-ghost" data-act="preset-add">${this._esc(this._t("新建", "New"))}</button>
-      <button type="button" class="btn btn-primary" data-act="preset-save">${this._esc(this._t("保存", "Save"))}</button>
-      <button type="button" class="btn btn-ghost" data-act="preset-default">${this._esc(this._t("设为默认", "Set as default"))}</button>
-      <button type="button" class="btn btn-danger" data-act="preset-del">${this._esc(this._t("删除", "Delete"))}</button>
-    </div>
-    <button type="button" class="btn-link" data-act="open-prefs">${this._esc(this._t("打开 API Key 设置…", "Open API Key settings…"))}</button>
-    <button type="button" class="btn-link" data-act="copy-note-css">${this._esc(this._t("复制 Zotero 笔记样式（CSS）", "Copy Zotero note styles (CSS)"))}</button>
-    <button type="button" class="btn-link" data-act="mcp-release">${this._esc(this._t("查看 Zotero MCP 插件发布页 ↗", "View the Zotero MCP plugin release ↗"))}</button>
-    <button type="button" class="btn-link" data-act="star-project">${this._esc(DeepRead.getString("star-project"))}</button>
-  </div>
+  <div class="pane admin" data-role="preset-admin" hidden></div>
 </div>
 </body>
 </html>`;
@@ -581,19 +554,9 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			on("del-chat", () => this._deleteChat());
 			on("tab-chat", () => this._showTab("chat"));
 			on("tab-settings", () => this._showTab("settings"));
-			on("copy-note-css", () => this._copyNoteCSS(doc));
 			on("fold-all", () => this._foldAll());
-			on("mcp-release", () => Zotero.launchURL("https://github.com/cookjohn/zotero-mcp/releases/latest"));
-			on("star-project", () => DeepRead.openProjectPage());
-			on("open-prefs", () => {
-				if (typeof DeepRead.openPreferencePane === "function") DeepRead.openPreferencePane();
-			});
-			on("preset-add", () => this._addPreset(doc));
-			on("preset-save", () => this._updatePreset(doc));
-			on("preset-default", () => this._setDefaultPreset(doc));
-			on("preset-del", () => this._deletePreset(doc));
-			const presetList = root.querySelector("[data-role='preset-list']");
-			if (presetList) presetList.addEventListener("change", () => this._readPresetIntoForm(doc));
+			const admin = root.querySelector('[data-role="preset-admin"]');
+			admin.replaceChildren(DeepRead._createPresetEditor(doc, true), DeepRead._presetLinks(doc, true));
 			this._paintModel(doc);
 			syncPresetButtons();
 		},
@@ -786,129 +749,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				const on = tab.getAttribute("data-act") === (settings ? "tab-settings" : "tab-chat");
 				tab.classList.toggle("is-on", on);
 			});
-			if (settings) this._renderPresetAdmin(doc);
-		},
-
-		_renderPresetAdmin(doc) {
-			const sel = doc.querySelector("[data-role='preset-list']");
-			if (!sel) return;
-			const prev = sel.value;
-			sel.textContent = "";
-			const list = this._presets || [];
-			if (!list.length) {
-				const opt = doc.createElement("option");
-				opt.value = "";
-				opt.disabled = true;
-				opt.selected = true;
-				opt.textContent = this._t("还没有预设，填好名称和内容后点「新建」", "No presets yet. Fill the fields, then New");
-				sel.appendChild(opt);
-			} else {
-				list.forEach((p, i) => {
-					const opt = doc.createElement("option");
-					opt.value = String(i);
-					opt.textContent = p && p.name ? p.name : this._t("未命名预设", "Untitled preset");
-					if (p.id === ORGANIZE_ID) opt.textContent += this._t("（内置）", " (built-in)");
-					if (p.id === this._defaultPresetId) opt.textContent += this._t("（默认）", " (default)");
-					sel.appendChild(opt);
-				});
-				if (prev && list[parseInt(prev, 10)]) sel.value = prev;
-			}
-			this._readPresetIntoForm(doc);
-		},
-
-		async _setDefaultPreset(doc) {
-			const sel = doc.querySelector("[data-role='preset-list']");
-			const preset = this._presets[sel.value];
-			if (!preset || preset.id === this._defaultPresetId) return;
-			await this.savePrompts(this._presets, preset.id);
-			await this._fillPresets(doc, preset.id);
-			this._renderPresetAdmin(doc);
-		},
-
-		_readPresetIntoForm(doc) {
-			const sel = doc.querySelector("[data-role='preset-list']");
-			const name = doc.querySelector("[data-role='preset-name']");
-			const body = doc.querySelector("[data-role='preset-body']");
-			const idx = sel ? parseInt(sel.value, 10) : -1;
-			const preset = Number.isFinite(idx) ? this._presets[idx] : null;
-			if (name) name.value = preset ? (preset.name || "") : "";
-			if (body) body.value = preset ? (preset.prompt || "") : "";
-			const del = doc.querySelector("[data-act='preset-del']");
-			del.disabled = !preset || preset.id === ORGANIZE_ID;
-			del.title = preset?.id === ORGANIZE_ID ? this._t("内置预设不可删除", "Built-in preset cannot be deleted") : "";
-			doc.querySelector("[data-act='preset-default']").disabled = !preset || preset.id === this._defaultPresetId;
-		},
-
-		_blankPresetForm(doc) {
-			const sel = doc.querySelector("[data-role='preset-list']");
-			const name = doc.querySelector("[data-role='preset-name']");
-			const body = doc.querySelector("[data-role='preset-body']");
-			if (sel) sel.selectedIndex = -1;
-			this._readPresetIntoForm(doc);
-			if (name) {
-				name.value = "";
-				name.focus();
-			}
-			if (body) body.value = "";
-		},
-
-		async _addPreset(doc) {
-			const name = (doc.querySelector("[data-role='preset-name']").value || "").trim();
-			const prompt = (doc.querySelector("[data-role='preset-body']").value || "").trim();
-			if (!name && !prompt) {
-				this._blankPresetForm(doc);
-				return;
-			}
-			if (!name || !prompt) {
-				DeepRead.showAlert("DeepRead", this._t("请填写预设名称和内容", "Enter a preset name and prompt"));
-				return;
-			}
-			const list = (this._presets || []).concat([{ id: this._newId(), name, prompt }]);
-			await this.savePrompts(list);
-			await this._fillPresets(doc);
-			this._renderPresetAdmin(doc);
-			const sel = doc.querySelector("[data-role='preset-list']");
-			if (sel) sel.value = String(list.length - 1);
-			this._readPresetIntoForm(doc);
-		},
-
-		async _updatePreset(doc) {
-			const sel = doc.querySelector("[data-role='preset-list']");
-			const idx = sel ? parseInt(sel.value, 10) : -1;
-			const preset = this._presets[idx];
-			if (!preset) {
-				await this._addPreset(doc);
-				return;
-			}
-			const name = (doc.querySelector("[data-role='preset-name']").value || "").trim();
-			const prompt = (doc.querySelector("[data-role='preset-body']").value || "").trim();
-			if (!name || !prompt) {
-				DeepRead.showAlert("DeepRead", this._t("请填写预设名称和内容", "Enter a preset name and prompt"));
-				return;
-			}
-			const list = this._presets.slice();
-			list[idx] = { ...preset, name, prompt };
-			await this.savePrompts(list);
-			await this._fillPresets(doc);
-			this._renderPresetAdmin(doc);
-			if (sel) sel.value = String(idx);
-		},
-
-		async _deletePreset(doc) {
-			const sel = doc.querySelector("[data-role='preset-list']");
-			const idx = sel ? parseInt(sel.value, 10) : -1;
-			if (!this._presets[idx]) {
-				DeepRead.showAlert("DeepRead", this._t("先选一条要删除的预设", "Select a preset to delete"));
-				return;
-			}
-			if (this._presets[idx].id === ORGANIZE_ID) return;
-			const win = Zotero.getMainWindow && Zotero.getMainWindow();
-			const ok = win?.confirm?.(this._t("删除这条预设？", "Delete this preset?"));
-			if (!ok) return;
-			const list = this._presets.filter((_, i) => i !== idx);
-			await this.savePrompts(list);
-			await this._fillPresets(doc);
-			this._renderPresetAdmin(doc);
+			if (settings) admin.querySelector(".deepread-preset-editor").refreshIfClean();
 		},
 
 		_canResend(msg) {
@@ -994,6 +835,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			const sel = doc.querySelector("[data-role='preset']");
 			if (!sel) return;
 			this._paintPresetPicker(sel, preferredId || sel.value);
+			doc.querySelector(".deepread-preset-editor")?.refreshIfClean();
 			const root = doc.getElementById("deepread-sidechat-root");
 			if (root && root._syncPresetButtons) root._syncPresetButtons();
 		},

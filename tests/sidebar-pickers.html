@@ -44,7 +44,7 @@ try {
 	check(preset.firstElementChild.getAttribute("aria-expanded") === "false", "escape did not close");
 	const records = { side: structuredClone(side._presets), item: [{ name: "Item A", prompt: "item prompt" }, { name: "Item B", prompt: "second item" }] };
 	DeepRead.Store = {
-		readPresets: async sidebar => ({ presets: structuredClone(records[sidebar ? "side" : "item"]), defaultId: "second" }),
+		readPresets: async sidebar => ({ presets: structuredClone(records[sidebar ? "side" : "item"]), defaultId: side._defaultPresetId }),
 		savePresets: async (rows, sidebar) => { records[sidebar ? "side" : "item"] = structuredClone(rows); }
 	};
 	const pin = async index => {
@@ -116,6 +116,54 @@ try {
 	await DeepRead._presetPinWrite; await Promise.resolve();
 	check(before > 0 && itemMenu.scrollTop === before, "pin reset scroll position");
 	check(records.item[14].pinOrder && !records.item[0].pinOrder, "pinned a different duplicate");
+	side._showTab("settings");
+	const editor = find(".deepread-preset-editor");
+	const editItem = DeepRead._createPresetEditor(document, false);
+	editItem.style.width = "246px";
+	document.body.appendChild(editItem);
+	for (const [panel, key] of [[editor, "side"], [editItem, "item"]]) {
+		const action = id => panel.querySelector('[data-act="preset-' + id + '"]');
+		const list = panel.querySelector("select"), name = panel.querySelector("input"), body = panel.querySelector("textarea");
+		const buttons = [...panel.querySelectorAll(".dr-actions button")];
+		check(buttons.length === 4 && buttons.every(b => b.querySelector("svg") && b.title && b.title === b.getAttribute("aria-label") && !b.textContent.trim()), "missing icon or title");
+		check(buttons.every(b => b.offsetTop === buttons[0].offsetTop) && panel.scrollWidth <= panel.clientWidth, "toolbar overflow");
+		check(action("default").disabled && action("default").getAttribute("aria-pressed") === "true", "wrong default");
+		const count = records[key].length;
+		const change = (el, value) => { el.value = value; el.dispatchEvent(new Event("input")); };
+		action("add").click();
+		check(!name.value && !body.value && action("del").disabled && action("save").disabled, "new preset duplicated old fields");
+		change(name, "New");
+		change(body, "  ");
+		check(action("save").disabled, "blank prompt accepted");
+		change(body, "Prompt");
+		DeepRead.Store.savePresets = async () => { throw Error("storage full"); };
+		await action("save").onclick();
+		check(body.value === "Prompt" && !action("save").disabled && panel.textContent.includes("storage full"), "failed save lost draft");
+		DeepRead.Store.savePresets = save;
+		await Promise.all([action("save").onclick(), action("save").onclick()]);
+		check(records[key].length === count + 1 && list.selectedIndex === count, "wrong add count or selection");
+		change(body, "Revision");
+		check(action("add").title === "Save as new preset" && action("save").title === "Save Changes", "ambiguous save targets");
+		await action("save").onclick();
+		check(records[key].at(-1).prompt === "Revision", "edit not saved");
+		await action("default").onclick();
+		check(action("default").disabled && list.selectedOptions[0].textContent.includes("★"), "default not updated");
+		check(key === "side" ? side._defaultPresetId === records.side.at(-1).id : records.item[0].name === "New", "default not persisted");
+		for (const remove of [false, true]) {
+			const pending = action("del").onclick();
+			const confirm = panel.ownerDocument.querySelector("dialog.deepread-delete-preset");
+			check(confirm.open && confirm.textContent.includes("New"), "wrong delete confirmation");
+			confirm.querySelectorAll("button")[Number(remove)].click();
+			await pending;
+			check(records[key].length === count + Number(!remove), "delete confirmation failed");
+		}
+		check(DeepRead._pinnedPresets(records[key]).length === 1, "admin edit lost pins");
+		const previous = records[key][list.selectedIndex].prompt;
+		change(body, "Separate copy");
+		await action("add").onclick();
+		check(records[key].at(-1).prompt === "Separate copy" && records[key].length === count + 1, "save as new failed");
+		check(records[key].slice(0, count).some(p => p.prompt === previous), "save as new overwrote a preset");
+	}
 	document.querySelector("#result").textContent = "PASS";
 } catch(e) { document.querySelector("#result").textContent = "FAIL " + e.message; }
 })();
