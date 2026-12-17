@@ -16,7 +16,6 @@ const FILES_TO_INCLUDE = [
     'manifest.json',
     'bootstrap.js',
     'deepread.js',
-    'prefs.js',
     'pref.xhtml',
     'providers/',
     'tools/',

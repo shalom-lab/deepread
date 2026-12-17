@@ -125,6 +125,77 @@ test("discovery identifies the default Zotero endpoint independently of the conf
 	assert.equal(mcp.isLocalZoteroTool({ ...local }), false);
 });
 
+test("custom Zotero ports deduplicate only local exports and never rewrite explicit servers", async t => {
+	const prefs = fixture(t, true, {
+		loopback: { url: "http://127.0.0.1:24242/mcp" }, alias: { url: "http://localhost:24242/mcp" },
+		other: { url: "http://localhost:23120/mcp" }, remote: { url: "https://remote.test:24242/mcp" }
+	});
+	const port = "extensions.zotero.zotero-mcp-plugin.mcp.server.port";
+	prefs.set(port, 24242);
+	const explicit = mcp.configText();
+	t.mock.method(global, "fetch", async (_url, req) => {
+		const { id, method } = JSON.parse(req.body);
+		if (!id) return new Response(null, { status: 202 });
+		return Response.json({ jsonrpc: "2.0", id, result: method === "initialize" ? {} : { tools: [{ name: "deepread_get_context" }] } });
+	});
+	const previous = DeepRead.McpServer;
+	DeepRead.McpServer = { exportsName: name => name === "deepread_get_context" };
+	t.after(() => { DeepRead.McpServer = previous; });
+	const remote = async () => (await side._loadTools()).filter(tool => tool.server).map(tool => tool.server);
+	assert.deepEqual(await remote(), ["other", "remote"]);
+	const hostEnabled = "extensions.zotero.zotero-mcp-plugin.mcp.server.enabled";
+	prefs.set(hostEnabled, false);
+	assert.deepEqual(await remote(), ["loopback", "alias", "other", "remote"]);
+	prefs.delete(hostEnabled);
+	prefs.set(port, 23120);
+	assert.deepEqual(await remote(), ["loopback", "alias", "remote"]);
+	prefs.set(port, 65536);
+	assert.deepEqual(await remote(), ["loopback", "alias", "other", "remote"]);
+	assert.equal(mcp.configText(), explicit);
+	prefs.delete(serversKey);
+	prefs.set(port, 24242);
+	assert.equal(JSON.parse(mcp.configText()).mcpServers.zotero.url, "http://127.0.0.1:24242/mcp");
+});
+
+test("a pending shortcut keeps the original chat and the next draft while provider settings load", async t => {
+	fixture(t, false);
+	t.after(() => { side._activeId = ""; side._conversations = []; });
+	const input = { value: "next draft" }, doc = { querySelector: () => input };
+	const messages = side._messages;
+	side._activeId = "original";
+	side._conversations = [{ id: "other", messages: [] }];
+	t.mock.method(side, "save", () => {});
+	t.mock.method(side, "_runTurn", async () => {});
+	let unlock;
+	t.mock.method(DeepRead, "syncProviderConfig", () => new Promise(resolve => { unlock = resolve; }));
+	DeepRead.provider = { config: { apiKey: "test" } };
+	const sending = side._send("shortcut", doc);
+	side._sendFromInput(doc);
+	side._switchChat("other");
+	unlock();
+	await sending;
+	assert.equal(input.value, "next draft");
+	assert.equal(side._activeId, "original");
+	assert.deepEqual(messages.map(m => m.content), ["shortcut"]);
+	assert.equal(side._busy, false);
+});
+
+test("failed configuration and interrupted retries preserve the draft and previous answer", async t => {
+	fixture(t, false);
+	const input = { value: "unsent" }, doc = { querySelector: () => input };
+	const alerts = [];
+	t.mock.method(DeepRead, "showAlert", (_, message) => alerts.push(message));
+	t.mock.method(DeepRead, "syncProviderConfig", async () => { throw Error("offline"); });
+	const history = [{ role: "user", content: "last" }, { role: "assistant", content: "saved answer" }];
+	side._messages = history.slice();
+	await side._sendFromInput(doc);
+	await side._resendFrom(0);
+	assert.equal(input.value, "unsent");
+	assert.deepEqual(side._messages, history);
+	assert.equal(alerts.length, 2);
+	assert.equal(side._busy, false);
+});
+
 test("reviewed mixed operations report native results, selected MCP responses, skipped rows and uncertain outcomes", async t => {
 	fixture(t, false);
 	const nativeResult = "Paper <A> $id$ " + "x".repeat(8050) + " end";

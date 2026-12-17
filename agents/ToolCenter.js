@@ -1,7 +1,6 @@
 /* Preferences are also a local test client of the registered tool contracts. */
 (function () {
 	const R = DeepRead.ToolRuntime, { t } = R;
-	const latest = new Map();
 	const key = spec => JSON.stringify([spec.server || "", spec.mcpName || spec.name]);
 
 	async function testTool(tool, args, win) {
@@ -42,12 +41,12 @@
 		const el = id => root.querySelector('[data-tools="' + id + '"]');
 		const doc = root.ownerDocument, list = el("list"), bridge = DeepRead.McpServer;
 		const create = name => doc.createElementNS("http://www.w3.org/1999/xhtml", name);
-		let rows = [], state = [], generation = 0, testing = false;
+		let rows = [], remote = [], state = [], generation = 0, testing = false;
 		const selected = () => rows.find(r => key(r) === list.value);
 		function status() {
 			const info = bridge.status();
 			el("export").checked = info.enabled;
-			el("connection").hidden = !(info.enabled && info.hostAvailable && info.endpoint);
+			el("connection").hidden = !(info.enabled && info.hostAvailable && !info.hostDisabled && info.endpoint);
 			el("endpoint").value = info.endpoint || "";
 			el("connect-prompt").textContent = info.endpoint ? t(
 				`请用 Streamable HTTP 连接我本机的 DeepRead MCP（${info.endpoint}），并列出名称以 deepread_ 开头的工具。`,
@@ -58,6 +57,7 @@
 				if (info.error) message = info.error;
 				else if (!info.hostAvailable) message = t("请先安装或启用支持工具注册的 Zotero MCP 插件。", "Install or enable a Zotero MCP plugin version that supports tool registration.");
 				else if (info.hostDisabled) message = t("请在 Zotero MCP 插件设置中启用服务器。", "Enable the server in the Zotero MCP plugin settings.");
+				else if (!info.endpoint) message = t("请在 Zotero MCP 插件设置中检查服务器端口。", "Check the server port in the Zotero MCP plugin settings.");
 				else message = t("已向 Zotero MCP 注册的 DeepRead 工具数：", "DeepRead tools registered with Zotero MCP: ") + info.count;
 			}
 			el("host").textContent = message;
@@ -81,8 +81,7 @@
 		function fill() {
 			const native = Object.values(DeepRead.ToolRegistry);
 			const prev = list.value;
-			const remote = DeepRead.Mcp.isEnabled() ? [...latest.values()].filter(tool => state.some(s => s.id === tool.server)) : [];
-			rows = [...native, ...remote];
+			rows = DeepRead.Mcp.isEnabled() ? native.concat(remote) : native;
 			list.replaceChildren();
 			const groups = new Map();
 			for (const spec of rows) {
@@ -105,14 +104,17 @@
 				const tools = DeepRead.Mcp.isEnabled() ? await DeepRead.Mcp.listTools() : [];
 				if (token !== generation) return;
 				state = DeepRead.Mcp.statuses();
-				for (const [id, spec] of latest) if (state.some(s => s.id === spec.server && s.state === "online")) latest.delete(id);
-				for (const tool of tools) {
-					if (!(DeepRead.Mcp.isLocalZoteroTool(tool) && bridge.exportsName(tool.mcpName))) latest.set(key(tool), tool);
-				}
+				remote = tools.filter(tool => !(DeepRead.Mcp.isLocalZoteroTool(tool) && bridge.exportsName(tool.mcpName)));
 				fill();
 			} catch (e) { el("result").textContent = e.message; }
 		}
-		el("export").onchange = () => { try { bridge.setEnabled(el("export").checked); } catch (e) { el("result").textContent = e.message; } status(); };
+		el("export").onchange = () => {
+			try {
+				bridge.setEnabled(el("export").checked);
+				if (el("center").open) refresh();
+			} catch (e) { el("result").textContent = e.message; }
+			status();
+		};
 		el("center").ontoggle = () => { if (el("center").open) refresh(); };
 		el("copy-prompt").onclick = () => {
 			status();

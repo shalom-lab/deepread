@@ -972,18 +972,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			menu.firstElementChild.focus();
 		},
 
-		async _saveMessagePreset(index) {
-			const msg = this._messages[index];
-			if (!msg || !msg.content) return;
-			const win = Zotero.getMainWindow && Zotero.getMainWindow();
-			if (!win || !win.prompt) return;
-			const name = win.prompt(this._t("预设名称", "Preset name"), this._t("新预设", "New preset"));
-			if (!name || !name.trim()) return;
-			const list = (this._presets || []).concat([{ id: this._newId(), name: name.trim(), prompt: String(msg.content).trim() }]);
-			await this.savePrompts(list);
-			const doc = this._doc();
-			if (doc) await this._fillPresets(doc);
-			DeepRead.showAlert("DeepRead", this._t("已存为预设「" + name.trim() + "」", "Saved preset \"" + name.trim() + "\""));
+		_saveMessagePreset(index) {
+			DeepRead._saveMessagePreset(this._doc(), this._messages[index]?.content, true);
 		},
 
 		_deleteMessage(index) {
@@ -994,20 +984,9 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 		},
 
 		async _resendFrom(index) {
-			if (this._busy) return;
 			const msg = this._messages[index];
 			if (!this._canResend(msg)) return;
-			const inventory = this._isToolQuestion(msg.content);
-			if (!inventory) await DeepRead.syncProviderConfig();
-			if (!this._canResend(msg)) return;
-			if (!inventory && !DeepRead.provider?.config?.apiKey) {
-				DeepRead.showAlert("DeepRead", this._t("请先在设置中配置 API Key", "Set an API key in preferences first"));
-				return;
-			}
-			this._messages.splice(this._messages.indexOf(msg) + 1);
-			this.save();
-			this._renderMessages();
-			await this._completeTurn();
+			return this._completeTurn(msg, { resend: true });
 		},
 
 		async _fillPresets(doc, preferredId) {
@@ -1032,7 +1011,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			const doc = picker.ownerDocument;
 			const host = doc.querySelector('[data-role="pinned-presets"]');
 			if (host) DeepRead._renderPinnedPresets(host, this._presets,
-				preset => { if (!this._busy && !this._sending) return this._send(preset.prompt, doc); },
+				preset => { if (!this._busy) return this._send(preset.prompt, doc); },
 				async preset => { await DeepRead._togglePresetPin(preset, true); this._paintPresetPicker(picker, picker.value); });
 		},
 
@@ -1403,8 +1382,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			const chatButton = root.querySelector("[data-role='chat-list'] .deepread-picker-btn");
 			if (chatButton) chatButton.disabled = busy || !root.querySelector("[data-role='chat-list'] [role='option']");
 			root.querySelectorAll('[data-pinned-send]').forEach(button => { button.disabled = !!busy; });
-			["[data-act='send']", "[data-act='run']", "[data-act='clear']", "[data-act='fold-all']"].forEach(sel => {
-				const btn = root.querySelector(sel);
+			["send", "clear", "fold-all", "new-chat", "rename-chat", "del-chat"].forEach(action => {
+				const btn = root.querySelector(`[data-act='${action}']`);
 				if (btn) btn.disabled = !!busy;
 			});
 			if (root._syncPresetButtons) root._syncPresetButtons();
@@ -1430,51 +1409,44 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 
 		_runPreset(doc) {
 			const picked = this._selectedPreset(doc);
-			if (!picked) return;
-			const text = (picked.prompt || "").trim();
-			if (!text) return;
-			const input = doc.querySelector("[data-role='input']");
-			if (input) input.value = "";
-			this._send(text, doc);
+			if (picked) return this._send(picked.prompt, doc);
 		},
 
 		_sendFromInput(doc) {
 			const input = doc.querySelector("[data-role='input']");
-			if (!input) return;
-			const text = input.value.trim();
-			if (!text || this._busy) return;
-			input.value = "";
-			this._send(text, doc);
+			if (input && !this._busy) return this._send(input.value, doc, input);
 		},
 
-		async _send(text, doc) {
-			if (this._busy || this._sending) return;
+		async _send(text, doc, input) {
+			if (this._busy) return;
 			const message = String(text || "").trim();
 			if (!message) return;
 			const context = DeepRead.ToolRuntime.capture(doc?.defaultView?.frameElement?.ownerDocument?.defaultView);
-			this._sending = true;
-			const inventory = this._isToolQuestion(message);
-			const needsModel = !inventory && !this._stockOrganizer(message, context);
-			try { if (needsModel) await DeepRead.syncProviderConfig(); }
-			finally { this._sending = false; }
-			if (needsModel && !DeepRead.provider?.config?.apiKey) {
-				DeepRead.showAlert("DeepRead", this._t("请先在设置中配置 API Key", "Set an API key in preferences first"));
-				const input = doc && doc.querySelector && doc.querySelector("[data-role='input']");
-				if (input && !input.value) input.value = message;
-				return;
-			}
-			this._messages.push({ role: "user", content: message, ...context });
-			this.save();
-			await this._completeTurn();
+			return this._completeTurn({ role: "user", content: message, ...context }, { input, draft: text });
 		},
 
-		async _completeTurn() {
+		async _completeTurn(msg, { resend, input, draft }) {
 			if (this._busy) return;
 			this._busy = true;
-			this._renderMessages();
-			const live = this._doc();
-			if (live) this._setBusy(live, true);
 			try {
+				this._setBusy(this._doc(), true);
+				if (!this._isToolQuestion(msg.content) && !this._stockOrganizer(msg.content, msg)) {
+					await DeepRead.syncProviderConfig();
+					if (!DeepRead.provider?.config?.apiKey) {
+						DeepRead.showAlert("DeepRead", this._t("请先在设置中配置 API Key", "Set an API key in preferences first"));
+						return;
+					}
+				}
+				if (resend) {
+					const index = this._messages.indexOf(msg);
+					if (index < 0) return;
+					this._messages.splice(index + 1);
+				} else {
+					this._messages.push(msg);
+					if (input && input.value === draft) input.value = "";
+				}
+				this.save();
+				this._renderMessages();
 				await this._runTurn();
 			} catch (e) {
 				DeepRead.log("SidebarChat.send: " + (e.message || e));

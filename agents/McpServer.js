@@ -242,9 +242,7 @@
 		status() {
 			const hostAvailable = !!host();
 			const prefix = "extensions.zotero.zotero-mcp-plugin.mcp.server.";
-			const port = DeepRead._pref(prefix + "port", 23120);
-			const endpoint = hostAvailable && Number.isInteger(port) && port > 0 && port <= 65535
-				? `http://127.0.0.1:${port}/mcp` : null;
+			const endpoint = hostAvailable ? DeepRead._zoteroMcpEndpoint() : null;
 			return { enabled: enabled(), hostAvailable, endpoint, hostDisabled: DeepRead._pref(prefix + "enabled", true) === false,
 				count: registrations.size, error: registrationError };
 		}

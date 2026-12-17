@@ -5,7 +5,6 @@
 
 	const enabledKey = "extensions.deepread.mcp.enabled";
 	const serversKey = "extensions.deepread.mcp.servers";
-	const DEFAULT_URL = "http://127.0.0.1:23120/mcp";
 	const clients = new Map();
 	const t = (zh, en) => DeepRead._locale === "zh" ? zh : en;
 	const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -239,10 +238,10 @@
 		parseConfig,
 		isEnabled() { return DeepRead._pref(enabledKey, false) === true; },
 		defaultConfigText() {
-			const url = DeepRead._pref("extensions.deepread.mcp.url", DEFAULT_URL);
-			return JSON.stringify({ mcpServers: { zotero: { url } } }, null, 2);
+			const url = DeepRead._pref("extensions.deepread.mcp.url", DeepRead._zoteroMcpEndpoint());
+			return JSON.stringify({ mcpServers: url ? { zotero: { url } } : {} }, null, 2);
 		},
-		configText() { return DeepRead._pref(serversKey, this.defaultConfigText()); },
+		configText() { return DeepRead._pref(serversKey, null) ?? this.defaultConfigText(); },
 		setEnabled(enabled) {
 			if (enabled) parseConfig(this.configText());
 			DeepRead._setPref(enabledKey, !!enabled);
@@ -277,8 +276,10 @@
 		},
 		isLocalZoteroTool(spec) {
 			const client = clients.get(spec?.server);
-			return !!client && client.tools.get(spec.name) === spec &&
-				[DEFAULT_URL, "http://localhost:23120/mcp"].includes(client.config.url);
+			if (!client || client.tools.get(spec.name) !== spec) return false;
+			if (DeepRead._pref("extensions.zotero.zotero-mcp-plugin.mcp.server.enabled", true) === false) return false;
+			const endpoint = DeepRead._zoteroMcpEndpoint();
+			return !!endpoint && (client.config.url === endpoint || client.config.url === endpoint.replace("127.0.0.1", "localhost"));
 		},
 		async callTool(spec, args) {
 			const active = this._active();

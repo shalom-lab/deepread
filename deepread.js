@@ -10,6 +10,7 @@ DeepRead = {
 	initialized: false,
 	provider: null,
 	chatHistory: new Map(),
+	_sendingItems: new Set(),
 	_readingNoteWrites: new Map(),
 	ToolRegistry: Object.create(null),
 	// Built-in scripts register their descriptors before Store.open() syncs the catalog.
@@ -105,7 +106,6 @@ DeepRead = {
 			"summary-fail": "\u751f\u6210\u6458\u8981\u5931\u8d25\uff1a{error}",
 			"extract-fail": "\u63d0\u53d6\u8868\u683c\u6570\u636e\u5931\u8d25\uff1a{error}",
 			"send-fail": "\u53d1\u9001\u6d88\u606f\u5931\u8d25\uff1a{error}",
-			"run-preset-fail": "\u6267\u884c\u9884\u8bbe\u5931\u8d25\uff1a{error}",
 			"note-record": "DeepRead \u5bf9\u8bdd\u8bb0\u5f55",
 			"untitled-item": "\u672a\u547d\u540d\u6587\u732e",
 			"read-pdf-fail": "\u8bfb\u53d6\u9644\u4ef6\u5931\u8d25: ",
@@ -184,7 +184,6 @@ DeepRead = {
 			"summary-fail": "Failed to generate summary: {error}",
 			"extract-fail": "Failed to extract data: {error}",
 			"send-fail": "Failed to send message: {error}",
-			"run-preset-fail": "Failed to run preset: {error}",
 			"note-record": "DeepRead Chat Record",
 			"untitled-item": "Untitled Item",
 			"read-pdf-fail": "Failed to read attachment: ",
@@ -962,39 +961,22 @@ DeepRead = {
 		chatDiv.querySelectorAll(".deepread-resend-btn").forEach(el => el.remove());
 	},
 
+	_itemChatTargets(itemID, source = this._currentChatDiv) {
+		const targets = new Set();
+		if (source?.getAttribute("data-top-item-id") === String(itemID)) targets.add(source);
+		for (const win of Zotero.getMainWindows()) {
+			const panes = win.document.querySelectorAll(`#deepread-chat-container[data-top-item-id="${itemID}"]`);
+			for (const pane of panes) targets.add(pane);
+		}
+		return targets;
+	},
+
 	_appendMessageToUI(msg, msgIndex, topItemID) {
 		try {
-			const showResend = msg && msg.role === "user";
-			const appendTo = (chatDiv) => {
-				if (!chatDiv) return;
-				const doc = chatDiv.ownerDocument;
-				// 任何新消息到来都清掉旧重发钮；仅当本条是用户消息时再挂到最新一条
-				this._clearResendButtons(chatDiv);
-				const msgDiv = this.renderMessage(msg, doc, msgIndex, { showResend });
-				chatDiv.appendChild(msgDiv);
-				chatDiv.scrollTop = chatDiv.scrollHeight;
-			};
-
-			// 如果没有指定 ID，回退到原来的逻辑（虽然目前所有调用处应该都有了）
-			if (!topItemID && this._currentChatDiv) {
-				appendTo(this._currentChatDiv);
-				return;
-			}
-
-			const windows = Zotero.getMainWindows();
-			let found = false;
-			for (let win of windows) {
-				const doc = win.document;
-				const chatDivs = doc.querySelectorAll(`#deepread-chat-container[data-top-item-id="${topItemID}"]`);
-				chatDivs.forEach(chatDiv => {
-					found = true;
-					appendTo(chatDiv);
-				});
-			}
-
-			// 如果全局搜索没找到（比如在独立的阅读器窗口且 getMainWindows 没包全），尝试直接使用缓存引用
-			if (!found && this._currentChatDiv && this._currentChatDiv.getAttribute("data-top-item-id") === String(topItemID)) {
-				appendTo(this._currentChatDiv);
+			for (const chat of this._itemChatTargets(topItemID)) {
+				this._clearResendButtons(chat);
+				chat.appendChild(this.renderMessage(msg, chat.ownerDocument, msgIndex, { showResend: msg.role === "user" }));
+				chat.scrollTop = chat.scrollHeight;
 			}
 		} catch (e) {
 			this.log(`Failed to append message to UI: ${e.message}`);
@@ -1003,19 +985,7 @@ DeepRead = {
 
 	_showLoading(topItemID) {
 		try {
-			const targets = [];
-			const windows = Zotero.getMainWindows();
-			for (let win of windows) {
-				const doc = win.document;
-				const chatDivs = doc.querySelectorAll(`#deepread-chat-container[data-top-item-id="${topItemID}"]`);
-				chatDivs.forEach(d => targets.push(d));
-			}
-
-			if (targets.length === 0 && this._currentChatDiv && this._currentChatDiv.getAttribute("data-top-item-id") === String(topItemID)) {
-				targets.push(this._currentChatDiv);
-			}
-
-			for (const chatDiv of targets) {
+			for (const chatDiv of this._itemChatTargets(topItemID)) {
 				const doc = chatDiv.ownerDocument;
 				// 检查该容器内是否已经有加载指示器
 				if (chatDiv.querySelector(".deepread-loading-indicator-cls")) continue;
@@ -1040,19 +1010,8 @@ DeepRead = {
 
 	_hideLoading(topItemID) {
 		try {
-			const windows = Zotero.getMainWindows();
-			for (let win of windows) {
-				const doc = win.document;
-				const chatDivs = doc.querySelectorAll(`#deepread-chat-container[data-top-item-id="${topItemID}"]`);
-				chatDivs.forEach(chatDiv => {
-					const indicators = chatDiv.querySelectorAll(".deepread-loading-indicator-cls");
-					indicators.forEach(ind => ind.remove());
-				});
-			}
-			// 补充处理缓存引用
-			if (this._currentChatDiv && this._currentChatDiv.getAttribute("data-top-item-id") === String(topItemID)) {
-				const loadingDiv = this._currentChatDiv.ownerDocument.getElementById("deepread-loading-indicator");
-				if (loadingDiv) loadingDiv.remove();
+			for (const chat of this._itemChatTargets(topItemID)) {
+				chat.querySelectorAll(".deepread-loading-indicator-cls").forEach(el => el.remove());
 			}
 		} catch (e) {
 			this.log(`Failed to hide loading: ${e.message}`);
@@ -1148,42 +1107,16 @@ DeepRead = {
 	},
 
 	async _getPdfData(item, specificItemIDs) {
-		const topItem = this._getTopLevelItem(item);
-		let pdfData = { text: this._buildItemContextText(topItem), files: [] };
-		try {
-			// 如果指定了具体选中的附件 ID
-			if (specificItemIDs && specificItemIDs.length > 0) {
-				for (const id of specificItemIDs) {
-					const att = Zotero.Items.get(id);
-					if (this._isSupportedAttachment(att)) {
-						const filePath = await att.getFilePathAsync();
-						if (filePath) pdfData = await this._readAttachmentFile(filePath, pdfData);
-					}
-				}
-				return pdfData;
-			}
-
-			// 兼容逻辑：如果没有指定 ID（比如 handleGenerateSummary 调用）
-			// item 本身就是附件条目
-			if (!item || !item.isRegularItem || !item.isRegularItem()) {
-				if (this._isSupportedAttachment(item)) {
-					const filePath = await item.getFilePathAsync();
-					if (filePath) pdfData = await this._readAttachmentFile(filePath, pdfData);
-				}
-				return pdfData;
-			}
-
-			// 普通条目：全选所有附件
-			const ids = item.getAttachments ? item.getAttachments() : [];
-			for (const id of ids) {
-				const att = Zotero.Items.get(id);
-				if (this._isSupportedAttachment(att)) {
-					const filePath = await att.getFilePathAsync();
-					if (filePath) pdfData = await this._readAttachmentFile(filePath, pdfData);
-				}
-			}
-		} catch (e) {
-			this.log(this.getString("get-pdf-fail") + e.message);
+		const pdfData = { text: this._buildItemContextText(this._getTopLevelItem(item)), files: [] };
+		// An explicit empty selection means metadata only. Only callers without a selection use all attachments.
+		const ids = specificItemIDs ?? (item.isRegularItem?.() ? item.getAttachments() : [item.id]);
+		for (const id of new Set(ids)) {
+			try {
+				const att = id === item.id ? item : Zotero.Items.get(id);
+				if (!att || att.deleted || !this._isSupportedAttachment(att)) continue;
+				const path = await att.getFilePathAsync();
+				if (path) await this._readAttachmentFile(path, pdfData);
+			} catch (e) { this.log(this.getString("get-pdf-fail") + e.message); }
 		}
 		return pdfData;
 	},
@@ -1220,6 +1153,12 @@ DeepRead = {
 		if (!ids.includes(this._pref(key, ""))) this._setPref(key, ids[0]);
 		await this.syncProviderConfig();
 		await this._syncModelPickers();
+	},
+
+	_zoteroMcpEndpoint() {
+		const port = this._pref("extensions.zotero.zotero-mcp-plugin.mcp.server.port", 23120);
+		if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+		return port === 80 ? "http://127.0.0.1/mcp" : `http://127.0.0.1:${port}/mcp`;
 	},
 
 	_pref(key, fallback) {
@@ -1713,8 +1652,8 @@ DeepRead = {
 				: matches(presets[position]) ? position : presets.findIndex(matches);
 			if (index < 0 || (presets[index].pinOrder > 0) !== (preset.pinOrder > 0)) return;
 			const p = presets[index];
-			const order = this._pinnedPresets(presets).reduce((max, row) => Math.max(max, row.pinOrder), 0) + 1;
-			presets[index] = { ...p, pinOrder: p.pinOrder > 0 ? 0 : order };
+			p.pinOrder = p.pinOrder > 0 ? 0 : 1 + presets.reduce((max, row) =>
+				Number.isFinite(row.pinOrder) ? Math.max(max, row.pinOrder) : max, 0);
 			if (sidebar) await this.SidebarChat.savePrompts(presets, defaultId);
 			else await this.savePromptPresets(presets);
 		};
@@ -1836,6 +1775,7 @@ DeepRead = {
 			picker.value = "";
 			btn.textContent = this._locale === "zh" ? "暂无预设" : "No presets";
 			menu.innerHTML = "";
+			picker._refreshPins?.();
 			return;
 		}
 		if (!list[parseInt(cur, 10)]) cur = "0";
@@ -1867,7 +1807,7 @@ DeepRead = {
 			opt.title = full;
 			const selected = val === cur;
 			this._stylePickerOption(opt, selected);
-			this._addPresetPinControl(opt, p, false, () => this._fillPresetPicker(picker, this.cachedPresets, picker.value));
+			this._addPresetPinControl(opt, p, false, () => this._paintItemPresetPickers(doc));
 			opt.tabIndex = 0;
 			opt.addEventListener("keydown", e => { if (e.target === opt && ["Enter", " "].includes(e.key)) { e.preventDefault(); opt.click(); } });
 			opt.addEventListener("click", (e) => {
@@ -2170,7 +2110,7 @@ DeepRead = {
 			container.appendChild(tabHeaderRow);
 
 			// ==================== 预设管理 Tab (presetTabContent) ====================
-			this.cachedPresets = await this.loadPromptPresets();
+			await this.loadPromptPresets();
 
 			const manageListBox = doc.createElement("select");
 			manageListBox.id = "deepread-manage-list";
@@ -2536,20 +2476,43 @@ DeepRead = {
 			runBtn.id = "deepread-run-btn";
 			runBtn.textContent = _t("btn-run");
 			runBtn.className = "zotero-button";
-			runBtn.title = this._locale === "zh" ? "用预设替换输入框内容并立即发送" : "Replace input with preset and send";
-			runBtn.style.cssText = `padding: 4px 8px; font-size: 11px; cursor: pointer; white-space: nowrap;`;
+			runBtn.title = this._locale === "zh" ? "立即发送预设" : "Send preset now";
+			runBtn.style.cssText = fillBtn.style.cssText;
 
+			const pinnedRow = doc.createElement("div");
+			pinnedRow.className = "deepread-pinned-presets";
+			const sending = () => this._sendingItems.has(topLevelItem.id);
 			const updatePresetBtnState = () => {
-				const val = presetSelect.value;
-				const isEmpty = val === "" || val === null || val === undefined || !(this.cachedPresets && this.cachedPresets.length);
-				[fillBtn, runBtn].forEach(btn => {
-					btn.disabled = isEmpty;
-					btn.style.opacity = isEmpty ? "0.5" : "1";
-					btn.style.cursor = isEmpty ? "default" : "pointer";
-				});
+				const disabled = sending() || !this.cachedPresets?.[presetSelect.value];
+				fillBtn.disabled = runBtn.disabled = disabled;
+				for (const tag of pinnedRow.querySelectorAll("[data-pinned-send]")) tag.disabled = sending();
 			};
+			presetSelect._onChange = updatePresetBtnState;
 
-			presetSelect._onChange = () => updatePresetBtnState();
+			// All three entry points capture the same attachment selection and share a lock.
+			const sendChat = async (preset, retry) => {
+				const draft = input.value;
+				const message = (retry?.content ?? preset?.prompt ?? draft).trim();
+				if (!message || sending() || chatTabContent.querySelector(".deepread-loading-indicator-cls")) return;
+				this._sendingItems.add(topLevelItem.id);
+				const trigger = preset ? runBtn : sendBtn;
+				const label = trigger.textContent;
+				try {
+					syncChatButtons();
+					trigger.textContent = _t("btn-running");
+					const ids = Array.from(chatTabContent.querySelectorAll(".deepread-att-cb:checked"), cb => Number(cb.value));
+					await this.handleSendMessage(topLevelItem, message, ids, {
+						retry,
+						onAccepted: () => { if (!preset && input.value === draft) input.value = ""; }
+					});
+				} catch (error) {
+					this.showAlert(_t("alert-title"), _t("send-fail", { error: error.message || String(error) }));
+				} finally {
+					this._sendingItems.delete(topLevelItem.id);
+					trigger.textContent = label;
+					syncChatButtons();
+				}
+			};
 
 			fillBtn.addEventListener("click", () => {
 				const idx = parseInt(presetSelect.value, 10);
@@ -2570,47 +2533,19 @@ DeepRead = {
 				} catch (e) { /* ignore */ }
 			});
 
-			runBtn.addEventListener("click", async () => {
-				const idx = parseInt(presetSelect.value, 10);
-				const preset = this.cachedPresets && this.cachedPresets[idx];
-				if (!preset) return;
-				const inputEl = chatTabContent.querySelector("#deepread-chat-input");
-				const message = (preset.prompt || "").trim();
-				if (!message) return;
-				try {
-					fillBtn.disabled = true;
-					runBtn.disabled = true;
-					runBtn.textContent = _t("btn-running");
-					if (inputEl) inputEl.value = message; // 先替换填入
-					const selectedIDs = Array.from(chatTabContent.querySelectorAll(".deepread-att-cb:checked")).map(cb => parseInt(cb.value, 10));
-					if (inputEl) inputEl.value = "";
-					await this.handleSendMessage(topLevelItem, message, selectedIDs);
-				} catch (e) {
-					this.showAlert("Error", e.message || String(e));
-					if (inputEl) inputEl.value = message;
-				} finally {
-					runBtn.textContent = _t("btn-run");
-					updatePresetBtnState();
-				}
+			runBtn.addEventListener("click", () => {
+				const preset = this.cachedPresets?.[presetSelect.value];
+				if (preset) sendChat(preset);
 			});
-			presetRow.appendChild(presetSelect);
-			presetRow.appendChild(fillBtn);
-			presetRow.appendChild(runBtn);
-			const pinnedRow = doc.createElement("div");
-			pinnedRow.className = "deepread-pinned-presets";
-			presetSelect._refreshPins = () => this._renderPinnedPresets(pinnedRow, this.cachedPresets || [], async preset => {
-				if (runBtn.disabled || chatTabContent.querySelector(".deepread-loading-indicator-cls")) return;
-				const selectedIDs = Array.from(chatTabContent.querySelectorAll(".deepread-att-cb:checked")).map(cb => parseInt(cb.value, 10));
-				runBtn.disabled = true;
-				try { await this.handleSendMessage(topLevelItem, preset.prompt, selectedIDs); }
-				finally { updatePresetBtnState(); }
-			}, async preset => {
-				await this._togglePresetPin(preset, false);
-				this._fillPresetPicker(presetSelect, this.cachedPresets, presetSelect.value);
-			});
+			presetRow.append(presetSelect, fillBtn, runBtn);
+			presetSelect._refreshPins = () => {
+				this._renderPinnedPresets(pinnedRow, this.cachedPresets || [], sendChat, async preset => {
+					await this._togglePresetPin(preset, false);
+					this._paintItemPresetPickers(doc);
+				});
+				updatePresetBtnState();
+			};
 			presetSelect._refreshPins();
-			// 预设栏挂到输入区上方（见下方 inputDiv）
-			updatePresetBtnState();
 
 			// ── 历史管理工具栏 ────────────────────────────────
 			const toolbarDiv = doc.createElement("div");
@@ -2711,6 +2646,7 @@ DeepRead = {
 			this._currentChatDiv = chatDiv; // 供 _appendMessageToUI 等方法跨文档使用
 			chatDiv.id = "deepread-chat-container";
 			chatDiv.setAttribute("data-top-item-id", String(topLevelItem.id)); // 增加 ID 标识以支持多窗口同步
+			chatDiv._resend = msg => sendChat(null, msg);
 			chatDiv.style.cssText = `
 				flex: 1;
 				width: 100%;
@@ -2838,22 +2774,18 @@ DeepRead = {
 				white-space: nowrap;
 				flex-shrink: 0;
 			`;
-			const doSendFromInput = async () => {
-				const message = input.value.trim();
-				if (!message || sendBtn.disabled) return;
-				try {
-					sendBtn.disabled = true;
-					input.value = "";
-					const selectedIDs = Array.from(chatTabContent.querySelectorAll(".deepread-att-cb:checked")).map(cb => parseInt(cb.value, 10));
-					await this.handleSendMessage(topLevelItem, message, selectedIDs);
-				} catch (e) {
-					this.showAlert("Error", e.message || String(e));
-					input.value = message;
-				} finally {
-					sendBtn.disabled = false;
+			chatDiv._syncChatButtons = () => {
+				sendBtn.disabled = deleteSelBtn.disabled = sending();
+				updatePresetBtnState();
+				for (const button of chatDiv.querySelectorAll(".deepread-msg-action-delete, .deepread-resend-btn")) {
+					button.disabled = sending();
 				}
 			};
-			sendBtn.addEventListener("click", () => { doSendFromInput(); });
+			const syncChatButtons = () => {
+				for (const target of this._itemChatTargets(topLevelItem.id, chatDiv)) target._syncChatButtons?.();
+			};
+			chatDiv._syncChatButtons();
+			sendBtn.addEventListener("click", () => sendChat());
 
 			// Enter 发送；Ctrl/Cmd+Enter 或 Shift+Enter 换行
 			input.addEventListener("keydown", (e) => {
@@ -2869,13 +2801,12 @@ DeepRead = {
 				}
 				if (e.shiftKey) return;
 				e.preventDefault();
-				doSendFromInput();
+				sendChat();
 			});
 
 			bottomRow.appendChild(modelSelect);
 			bottomRow.appendChild(sendBtn);
 
-			// 预设栏紧贴输入框上方：填入=追加，发送=替换后发送
 			inputDiv.appendChild(presetRow);
 			inputDiv.appendChild(pinnedRow);
 			inputDiv.appendChild(input);
@@ -2910,11 +2841,7 @@ DeepRead = {
 			}, 100);
 
 			pane.appendChild(container);
-			// 确保挂载后再刷新预设列表，增加一个延迟以确保 DOM 稳定
-			setTimeout(() => {
-				this._refreshPresetUI(doc);
-				this._refreshConfigStatus(doc);
-			}, 300);
+			this._refreshConfigStatus(doc);
 		} catch (error) {
 			this.log(`Failed to render ItemPane: ${error.message}`);
 			const notice = pane.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml", "div");
@@ -3305,17 +3232,9 @@ DeepRead = {
 				icon: "🔄",
 				className: "deepread-resend-btn"
 			});
-			resendBtn.addEventListener("click", async (e) => {
+			resendBtn.addEventListener("click", e => {
 				stop(e);
-				try {
-					const chatContainer = msgDiv.closest("#deepread-chat-container");
-					if (chatContainer && chatContainer.querySelector(".deepread-loading-indicator-cls")) return;
-					const topItem = this._getMsgTopItem(msgDiv);
-					if (!topItem) return;
-					await this._handleResend(topItem);
-				} catch (err) {
-					this.showAlert("DeepRead", err.message || String(err));
-				}
+				msgDiv.closest("#deepread-chat-container")?._resend?.(msg);
 			});
 			actionContainer.appendChild(resendBtn);
 		}
@@ -3327,8 +3246,8 @@ DeepRead = {
 		});
 		noteBtn.addEventListener("click", (e) => {
 			stop(e);
-			const effectiveItem = this._getEffectiveItemFromDoc(doc);
-			this.handleSaveAsNote(effectiveItem, null, [msgIndex]);
+			const item = this._getMsgTopItem(msgDiv);
+			if (item) this.handleSaveAsNote(item, msgDiv.parentNode, [msgIndex]).catch(error => this.storageError(error));
 		});
 		actionContainer.appendChild(noteBtn);
 
@@ -3337,10 +3256,9 @@ DeepRead = {
 			icon: "\u2728",
 			className: "deepread-msg-action-preset"
 		});
-		presetBtn.addEventListener("click", (e) => {
+		presetBtn.addEventListener("click", e => {
 			stop(e);
-			const effectiveItem = this._getEffectiveItemFromDoc(doc);
-			this.handleSaveAsPrompt(effectiveItem, null, () => this._refreshPresetUI(doc), [msgIndex]);
+			this._saveMessagePreset(doc, msg.content, false);
 		});
 		actionContainer.appendChild(presetBtn);
 
@@ -3365,8 +3283,8 @@ DeepRead = {
 			stop(e);
 			const win = doc.defaultView || Zotero.getMainWindow();
 			if (win.confirm(_t("confirm-delete-selected"))) {
-				const effectiveItem = this._getEffectiveItemFromDoc(doc);
-				this.handleDeleteSelected(effectiveItem, msgDiv.parentNode, new Set([msgIndex]));
+				const item = this._getMsgTopItem(msgDiv);
+				if (item) this.handleDeleteSelected(item, msgDiv.parentNode, new Set([msgIndex]));
 			}
 		});
 		actionContainer.appendChild(delBtn);
@@ -3395,13 +3313,13 @@ DeepRead = {
 		// 右键菜单保留作备用，与顶栏按钮同一套能力
 		msgDiv.addEventListener("contextmenu", (e) => {
 			e.preventDefault();
-			this._showContextMenu(e, msgDiv, msg, msgIndex);
+			this._showContextMenu(e, msgDiv, msg);
 		});
 
 		return msgDiv;
 	},
 
-	_showContextMenu(e, wrapper, msg, msgIndex) {
+	_showContextMenu(e, wrapper, msg) {
 		const doc = wrapper.ownerDocument;
 		const _t = (k) => this.getString(k);
 
@@ -3428,12 +3346,15 @@ DeepRead = {
 		const addItem = (label, icon, onClick) => {
 			const item = doc.createElement("div");
 			item.style.cssText = `padding: 6px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px;`;
-			item.innerHTML = `<span style="display:inline-block; width:18px; text-align:center; font-size:14px; color:#555;">${icon}</span> <span style="flex:1;">${label}</span>`;
+			const glyph = doc.createElement("span");
+			glyph.style.cssText = "width:18px;text-align:center;font-size:14px;color:#555";
+			glyph.textContent = icon;
+			item.append(glyph, label);
 			item.addEventListener("mouseover", () => { item.style.background = "#f0f0f0"; });
 			item.addEventListener("mouseout", () => { item.style.background = "transparent"; });
 			item.addEventListener("click", (evt) => {
 				evt.stopPropagation();
-				menu.remove();
+				hideMenu();
 				onClick();
 			});
 			menu.appendChild(item);
@@ -3441,42 +3362,18 @@ DeepRead = {
 
 		addItem(_t("menu-toggle"), "\u21c4", () => this._toggleMessageCollapse(wrapper));
 
-		// ── 重新发送：历史最后一条是用户消息（AI 尚未回复）────────────────
-		try {
-			const chatContainer = wrapper.closest("#deepread-chat-container");
-			const itemID = chatContainer && chatContainer.getAttribute("data-top-item-id");
-			const item = itemID ? Zotero.Items.get(parseInt(itemID, 10)) : null;
-			if (item) {
-				const topItem = this._getTopLevelItem(item);
-				const history = this.chatHistory.get(this._getHistoryKey(topItem)) || [];
-				const isLoading = !!chatContainer.querySelector(".deepread-loading-indicator-cls");
-				const isLastUser = msg.role === "user"
-					&& history.length > 0
-					&& msgIndex === history.length - 1
-					&& history[history.length - 1].role === "user";
-				if (isLastUser && !isLoading) {
-					addItem(this._locale === "zh" ? "重新发送" : "Resend", "🔄", () => this._handleResend(topItem));
-				}
-			}
-		} catch (e) { }
+		const chat = wrapper.closest("#deepread-chat-container");
+		const history = this.chatHistory.get(chat?.dataset.topItemId);
+		if (msg.role === "user" && history?.at(-1) === msg && !chat.querySelector(".deepread-loading-indicator-cls")) {
+			addItem(this._locale === "zh" ? "重新发送" : "Resend", "🔄", () => chat._resend?.(msg));
+		}
 
-		addItem(_t("menu-save-note"), "\ud83d\udcd1", () => {
-			const effectiveItem = this._getEffectiveItemFromDoc(doc);
-			this.handleSaveAsNote(effectiveItem, null, [msgIndex]);
-		});
-
-		addItem(_t("menu-save-preset"), "\u2728", () => {
-			const effectiveItem = this._getEffectiveItemFromDoc(doc);
-			this.handleSaveAsPrompt(effectiveItem, null, () => this._refreshPresetUI(doc), [msgIndex]);
-		});
-
-		addItem(_t("menu-delete"), "\ud83d\uddd1", () => {
-			const win = doc.defaultView || Zotero.getMainWindow();
-			if (win.confirm(_t("confirm-delete-selected"))) {
-				const effectiveItem = this._getEffectiveItemFromDoc(doc);
-				this.handleDeleteSelected(effectiveItem, wrapper.parentNode, new Set([msgIndex]));
-			}
-		});
+		for (const action of ["note", "preset", "delete"]) {
+			const button = wrapper.querySelector(".deepread-msg-action-" + action);
+			if (button) addItem(button.title, button.textContent, () => {
+				if (wrapper.isConnected) button.click();
+			});
+		}
 
 		(doc.body || doc.documentElement).appendChild(menu);
 
@@ -3488,43 +3385,19 @@ DeepRead = {
 		setTimeout(() => doc.addEventListener("click", hideMenu), 10);
 	},
 
-	_getEffectiveItemFromDoc(doc) {
-		// 尝试从全局状态或文档中反推当前条目
-		const { readerItem } = this._getActiveReaderItem(doc);
-		if (readerItem) return readerItem;
-		// 如果不在阅读器，可能需要从 renderItemPane 的上下文中找，
-		// 这里简化一下，依赖于 _currentChatDiv 对应的条目逻辑（通常是选中的条目）
-		return Zotero.getActiveZoteroPane().getSelectedItems()[0];
+	_paintItemPresetPickers(doc) {
+		// Library and reader panes can coexist in one document.
+		for (const picker of doc.querySelectorAll("#deepread-preset-select")) {
+			this._fillPresetPicker(picker, this.cachedPresets, picker.value);
+		}
 	},
 
 	async _refreshPresetUI(doc) {
-		const presetSelect = doc.getElementById("deepread-preset-select");
-		const manageList = doc.getElementById("deepread-manage-list");
-		
-		if (!presetSelect && !manageList) return;
-
 		const presets = await this.loadPromptPresets();
-
-		// 1. 更新对话预设自定义下拉（与模型选择同风格）
-		if (presetSelect) {
-			const currentVal = presetSelect.value;
-			const keep = (currentVal && presets[parseInt(currentVal, 10)]) ? currentVal : "0";
-			this._fillPresetPicker(presetSelect, presets, keep);
-
-			const isEmpty = presets.length === 0;
-			["deepread-run-btn", "deepread-fill-btn"].forEach(id => {
-				const btn = doc.getElementById(id);
-				if (!btn) return;
-				btn.disabled = isEmpty;
-				btn.style.opacity = isEmpty ? "0.5" : "1";
-				btn.style.cursor = isEmpty ? "default" : "pointer";
-			});
-		}
-
-		// 2. 更新设置管理列表（显示 [默认] 标记，方便管理）
-		if (manageList) {
+		this._paintItemPresetPickers(doc);
+		for (const manageList of doc.querySelectorAll("#deepread-manage-list")) {
 			const currentVal = manageList.value;
-			manageList.innerHTML = "";
+			manageList.replaceChildren();
 			presets.forEach((p, i) => {
 				const opt = doc.createElement("option");
 				opt.value = String(i);
@@ -3641,125 +3514,35 @@ DeepRead = {
 		}
 	},
 
-	async handleSendMessage(item, message, specificItemIDs) {
+	async handleSendMessage(item, message, specificItemIDs, { retry, onAccepted } = {}) {
 		const topItem = this._getTopLevelItem(item);
 		await this.syncProviderConfig();
-		if (!this.provider || !this.provider.config.apiKey) {
+		const provider = this.provider;
+		if (!provider?.config.apiKey) {
 			this.showAlert(this.getString("alert-title"), this.getString("alert-no-apikey"));
 			return;
 		}
-		try {
-			const pdfData = await this._getPdfData(topItem, specificItemIDs);
-			const { key, history } = this._getOrCreateHistory(topItem);
+		const activeModel = provider.config.model;
+		const pdfData = await this._getPdfData(topItem, specificItemIDs);
+		const { key, history } = this._getOrCreateHistory(topItem);
+		if (retry) {
+			if (history.at(-1) !== retry || retry.role !== "user") return;
+		} else {
 			const userMsg = { role: "user", content: message };
 			history.push(userMsg);
-			this.chatHistory.set(key, history);
 			this.saveChatHistory(key);
+			onAccepted?.();
 			this._appendMessageToUI(userMsg, history.length - 1, topItem.id);
-			this.log(`Send message: ${message}`);
-
-			this._showLoading(topItem.id);
-			await this.syncProviderConfig(); // 再次确保同步到最新
-			const activeModel = this.provider.config.model;
-			const result = await this.provider.chat(history, { model: activeModel }, pdfData);
-			const assistantMsg = { role: "assistant", content: result.content, model: activeModel };
-			history.push(assistantMsg);
-			this.chatHistory.set(key, history);
-			this.saveChatHistory(key);
-			this._hideLoading(topItem.id);
-			this._appendMessageToUI(assistantMsg, history.length - 1, topItem.id);
-		} catch (error) {
-			this._hideLoading(topItem.id);
-			this.log(`Send message failed: ${error.message}`);
-			this.showAlert(this.getString("alert-title"), this.getString("send-fail", { error: error.message }));
 		}
-	},
-
-	// ──────────────────────────────────────────────
-	// 预设快捷执行
-	// ──────────────────────────────────────────────
-	async handleRunPreset(item, preset, specificItemIDs) {
-		const topItem = this._getTopLevelItem(item);
-		await this.syncProviderConfig();
-		if (!this.provider || !this.provider.config.apiKey) {
-			this.showAlert(this.getString("alert-title"), this.getString("alert-no-apikey"));
-			return;
-		}
+		this._showLoading(topItem.id);
 		try {
-			const pdfData = await this._getPdfData(topItem, specificItemIDs);
-			const { key, history } = this._getOrCreateHistory(topItem);
-			const userMsg = { role: "user", content: preset.prompt };
-			history.push(userMsg);
-			this.chatHistory.set(key, history);
-			this.saveChatHistory(key);
-			this._appendMessageToUI(userMsg, history.length - 1, topItem.id);
-			this.log(`Run preset: ${preset.name}`);
-
-			this._showLoading(topItem.id);
-			await this.syncProviderConfig();
-			const activeModel = this.provider.config.model;
-			const result = await this.provider.chat(history, { model: activeModel }, pdfData);
+			const result = await provider.chat(history, { model: activeModel }, pdfData);
 			const assistantMsg = { role: "assistant", content: result.content, model: activeModel };
 			history.push(assistantMsg);
-			this.chatHistory.set(key, history);
 			this.saveChatHistory(key);
-			this._hideLoading(topItem.id);
 			this._appendMessageToUI(assistantMsg, history.length - 1, topItem.id);
-		} catch (error) {
+		} finally {
 			this._hideLoading(topItem.id);
-			this.log(`Run preset failed: ${error.message}`);
-			this.showAlert(this.getString("alert-title"), this.getString("run-preset-fail", { error: error.message }));
-		}
-	},
-
-	/**
-	 * 重新发送（用于处理历史记录中只有一条 User 提问但没有 AI 回复的情况）
-	 */
-	async _handleResend(item) {
-		const topItem = this._getTopLevelItem(item);
-		await this.syncProviderConfig();
-		if (!this.provider || !this.provider.config.apiKey) {
-			this.showAlert(this.getString("alert-title"), this.getString("alert-no-apikey"));
-			return;
-		}
-
-		try {
-			// 在重新发送时，我们需要尝试获取当前的附件选择状态
-			let selectedIDs = [];
-			try {
-				const windows = Zotero.getMainWindows();
-				for (let win of windows) {
-					const doc = win.document;
-					// 查找对应条目的面板并尝试读取勾选的附件
-					const container = doc.querySelector(`[data-top-item-id="${topItem.id}"]`);
-					if (container) {
-						selectedIDs = Array.from(container.querySelectorAll(".deepread-att-cb:checked")).map(cb => parseInt(cb.value, 10));
-						if (selectedIDs.length > 0) break;
-					}
-				}
-			} catch (e) {
-				this.log("Failed to auto-detect selected attachments for resend, using all: " + e.message);
-			}
-
-			const pdfData = await this._getPdfData(topItem, selectedIDs);
-			const { key, history } = this._getOrCreateHistory(topItem);
-			
-			this._showLoading(topItem.id);
-			await this.syncProviderConfig();
-			const activeModel = this.provider.config.model;
-			const result = await this.provider.chat(history, { model: activeModel }, pdfData);
-			
-			const assistantMsg = { role: "assistant", content: result.content, model: activeModel };
-			history.push(assistantMsg);
-			this.chatHistory.set(key, history);
-			this.saveChatHistory(key);
-			this._hideLoading(topItem.id);
-			this._appendMessageToUI(assistantMsg, history.length - 1, topItem.id);
-		} catch (error) {
-			this._hideLoading(topItem.id);
-			this.log(`Resend failed: ${error.message}`);
-			const errTitle = this._locale === "zh" ? "发送失败" : "Send Failed";
-			this.showAlert(errTitle, error.message);
 		}
 	},
 
@@ -3871,7 +3654,7 @@ DeepRead = {
 				target.querySelectorAll(".deepread-msg-cb").forEach(cb => { cb.checked = false; });
 				if (typeof target._deepreadRefreshBulk === "function") target._deepreadRefreshBulk();
 			}
-			const selectAll = doc && doc.getElementById("deepread-select-all");
+			const selectAll = target?.parentNode?.querySelector?.("#deepread-select-all");
 			if (selectAll) selectAll.checked = false;
 		} catch (error) {
 			this.log(`Save as note failed: ${error.message}`);
@@ -3882,52 +3665,64 @@ DeepRead = {
 	// ──────────────────────────────────────────────
 	// 存为预设 (Prompt)
 	// ──────────────────────────────────────────────
-	async handleSaveAsPrompt(item, chatDiv, refreshSelectCallback, singleIndices) {
-		if (!chatDiv && !singleIndices) return;
-		const doc = chatDiv ? chatDiv.ownerDocument : (this._currentChatDiv ? this._currentChatDiv.ownerDocument : null);
-
-		const checked = [];
-		if (singleIndices) {
-			checked.push(...singleIndices);
-		} else if (chatDiv) {
-			chatDiv.querySelectorAll(".deepread-msg-wrapper").forEach(wrapper => {
-				const cb = wrapper.querySelector(".deepread-msg-cb");
-				if (cb && cb.checked) {
-					const idx = parseInt(wrapper.getAttribute("data-index"), 10);
-					checked.push(idx);
+	_saveMessagePreset(doc, content, sidebar) {
+		const prompt = String(content || "").trim();
+		if (!prompt || !doc || doc.querySelector("dialog.deepread-save-preset")) return;
+		const create = tag => doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
+		const dialog = create("dialog");
+		dialog.className = "deepread-save-preset";
+		dialog.style.cssText = "width:min(300px,85vw);box-sizing:border-box;border:1px solid #ccc;border-radius:6px;padding:15px;background:white;color:#222;font:13px system-ui";
+		const form = create("form"), label = create("label"), input = create("input");
+		const status = create("div"), actions = create("div"), cancel = create("button"), save = create("button");
+		label.textContent = this.getString("btn-save-preset");
+		dialog.setAttribute("aria-label", label.textContent);
+		input.value = this.getString("alert-preset-name-default");
+		input.style.cssText = "width:100%;box-sizing:border-box;margin:10px 0;padding:6px;border:1px solid #bbb;border-radius:4px";
+		label.appendChild(input);
+		status.setAttribute("role", "alert");
+		status.style.color = "#b42318";
+		actions.style.cssText = "display:flex;justify-content:flex-end;gap:6px";
+		cancel.type = "button";
+		cancel.textContent = this._locale === "zh" ? "取消" : "Cancel";
+		save.type = "submit";
+		save.textContent = this._locale === "zh" ? "保存" : "Save";
+		cancel.style.cssText = save.style.cssText = "border:0;padding:5px 12px;border-radius:4px;cursor:pointer";
+		save.style.background = "#5744e6";
+		save.style.color = "white";
+		actions.append(cancel, save);
+		form.append(label, status, actions);
+		dialog.appendChild(form);
+		cancel.onclick = () => dialog.close();
+		dialog.onclose = () => dialog.remove();
+		dialog.oncancel = e => { if (cancel.disabled) e.preventDefault(); };
+		input.oninput = () => { save.disabled = !input.value.trim(); };
+		form.onsubmit = async event => {
+			event.preventDefault();
+			const name = input.value.trim();
+			if (!name || save.disabled) return;
+			input.disabled = save.disabled = cancel.disabled = true;
+			try {
+				await this._presetPinWrite;
+				const { presets, defaultId } = await this.Store.readPresets(sidebar);
+				if (sidebar) {
+					presets.push({ id: this.SidebarChat._newId(), name, prompt });
+					await this.SidebarChat.savePrompts(presets, defaultId);
+				} else {
+					presets.push({ name, prompt });
+					await this.savePromptPresets(presets);
 				}
-			});
-		}
-
-		if (checked.length === 0) {
-			this.showAlert(this.getString("alert-title"), this.getString("alert-check-preset"));
-			return;
-		}
-
-		const topItem = this._getTopLevelItem(item);
-		const history = this.chatHistory.get(this._getHistoryKey(topItem)) || [];
-		const promptContent = checked
-			.sort((a, b) => a - b)
-			.map(idx => history[idx] ? history[idx].content : "")
-			.filter(Boolean)
-			.join("\n\n");
-
-		if (!promptContent) return;
-
-		const win = doc.defaultView || Zotero.getMainWindow();
-		const name = win.prompt(this.getString("alert-preset-name-prompt"), this.getString("alert-preset-name-default"));
-		if (!name) return;
-
-		const presets = await this.loadPromptPresets();
-		presets.push({ name: name.trim(), prompt: promptContent.trim() });
-		await this.savePromptPresets(presets);
-
-		if (refreshSelectCallback) refreshSelectCallback();
-
-		const selectAll = doc.getElementById("deepread-select-all");
-		if (selectAll) selectAll.checked = false;
-		chatDiv.querySelectorAll(".deepread-msg-cb").forEach(cb => { cb.checked = false; });
-		this.showAlert(this.getString("alert-title"), this.getString("alert-preset-ok", { name }));
+			} catch (error) {
+				status.textContent = error.message || String(error);
+				input.disabled = save.disabled = cancel.disabled = false;
+				return;
+			}
+			dialog.close();
+			if (sidebar) await this.SidebarChat._fillPresets(doc);
+			else await this._refreshPresetUI(doc);
+		};
+		(doc.body || doc.documentElement).appendChild(dialog);
+		dialog.showModal();
+		input.select();
 	},
 
 	/** 清空消息节点但保留多选悬浮条宿主 */
@@ -3941,8 +3736,8 @@ DeepRead = {
 	// 删除选中消息
 	// ──────────────────────────────────────────────
 	handleDeleteSelected(item, chatDiv, singleIndices) {
-		if (!chatDiv) return;
-		const doc = chatDiv.ownerDocument;
+		const topItem = this._getTopLevelItem(item);
+		if (!chatDiv || !topItem || this._sendingItems.has(topItem.id)) return;
 
 		const toDelete = singleIndices || new Set();
 		if (!singleIndices) {
@@ -3959,20 +3754,20 @@ DeepRead = {
 			return;
 		}
 
-		// 单条删除不弹窗，批量删除才弹窗（已经在调用处处理了确认，这里保持纯净逻辑）
 		const key = this._getHistoryKey(item);
 		const history = this.chatHistory.get(key) || [];
 		const newHistory = history.filter((_, i) => !toDelete.has(i));
 		this.chatHistory.set(key, newHistory);
 		this.saveChatHistory(key);
 
-		this._clearChatMessageNodes(chatDiv);
-		newHistory.forEach((msg, idx) => {
-			const showResend = msg.role === "user" && idx === newHistory.length - 1;
-			const msgDiv = this.renderMessage(msg, doc, idx, { showResend });
-			chatDiv.appendChild(msgDiv);
-		});
-		if (typeof chatDiv._deepreadRefreshBulk === "function") chatDiv._deepreadRefreshBulk();
+		for (const target of this._itemChatTargets(topItem.id, chatDiv)) {
+			this._clearChatMessageNodes(target);
+			newHistory.forEach((msg, idx) => {
+				const showResend = msg.role === "user" && idx === newHistory.length - 1;
+				target.appendChild(this.renderMessage(msg, target.ownerDocument, idx, { showResend }));
+			});
+			target._deepreadRefreshBulk?.();
+		}
 	},
 
 	// ──────────────────────────────────────────────
@@ -4149,31 +3944,34 @@ DeepRead = {
 		return file.exists() && file.isFile() ? file : null;
 	},
 
-	async _copyAttachmentFile(item) {
-		return this._copyAttachmentFiles([item]);
-	},
-
 	async _collectAttachmentClipboardFiles(items) {
 		const attachments = new Map();
 		for (const item of items) {
 			if (!item || item.deleted) continue;
 			try {
 				if (item.isFileAttachment?.()) attachments.set(item.id, item);
-				else if (item.isRegularItem?.()) {
-					for (const id of item.getAttachments()) {
-						const attachment = await Zotero.Items.getAsync(id);
-						if (attachment && !attachment.deleted && attachment.isFileAttachment?.()) attachments.set(id, attachment);
-					}
+				else if (item.isRegularItem?.()) for (const id of item.getAttachments()) {
+					if (!attachments.has(id)) attachments.set(id, null);
 				}
 			} catch (e) { this.log("attachment clipboard selection: " + (e.message || e)); }
 		}
-		const resolved = await Promise.all([...attachments.values()].map(async item => {
-			try { return await this._attachmentClipboardFile(item); }
-			catch (e) { this.log("attachment clipboard skipped file: " + (e.message || e)); return null; }
-		}));
+		// Bound parallel disk access and isolate each child, including lookup failures.
 		const files = new Map();
-		for (const file of resolved) {
-			if (file) files.set(Zotero.isWin ? file.path.toLowerCase() : file.path, file);
+		const entries = [...attachments];
+		const batchSize = 16;
+		for (let i = 0; i < entries.length; i += batchSize) {
+			const results = await Promise.allSettled(entries.slice(i, i + batchSize).map(async ([id, item]) =>
+				this._attachmentClipboardFile(item || await Zotero.Items.getAsync(id))));
+			for (const result of results) {
+				if (result.status === "rejected") {
+					this.log("attachment clipboard skipped file: " + result.reason);
+					continue;
+				}
+				const file = result.value;
+				if (!file) continue;
+				const key = Zotero.isWin ? file.path.toLowerCase() : file.path;
+				if (!files.has(key)) files.set(key, file);
+			}
 		}
 		return [...files.values()];
 	},
@@ -4191,7 +3989,6 @@ DeepRead = {
 		const { classes: Cc, interfaces: Ci } = Components;
 		const transferable = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);
 		transferable.init(null);
-		// Native file flavor maps to CF_HDROP on Windows, so paste targets receive a file.
 		const flavor = "application/x-moz-file";
 		transferable.addDataFlavor(flavor);
 		transferable.setTransferData(flavor, files[0]);

@@ -49,6 +49,12 @@
 	DeepRead.McpServer.status = () => ({ enabled: true, hostAvailable: true, count: 1, endpoint });
 	control("refresh").click();
 	check(!control("connection").hidden && control("endpoint").value === endpoint, "Missing host URL");
+	const activeHost = DeepRead.McpServer.status;
+	DeepRead.McpServer.status = () => ({ ...activeHost(), hostDisabled: true });
+	control("refresh").click();
+	check(control("connection").hidden, "Offered a connection to a disabled server");
+	DeepRead.McpServer.status = activeHost;
+	control("refresh").click();
 	for (const lang of ["zh", "en"]) {
 		DeepRead._locale = lang;
 		let copied;
@@ -71,6 +77,17 @@
 	check(control("result").textContent.includes("Changed"), "Missing receipt");
 	control("test").click(); await wait(); R.cancelReview(); await wait();
 	check(control("result").textContent === "Cancelled", "Cancelled test stayed active");
+	let online = true;
+	DeepRead.Mcp = {
+		isEnabled: () => true, isLocalZoteroTool: () => false,
+		statuses: () => [{ id: "ext", state: online ? "online" : "offline" }],
+		listTools: async () => online ? [{ server: "ext", name: "remote_lookup", mcpName: "lookup" }] : []
+	};
+	await control("refresh").onclick();
+	check(control("list").textContent.includes("remote_lookup"), "Missing online tool");
+	online = false;
+	await control("refresh").onclick();
+	check(!control("list").textContent.includes("remote_lookup"), "Stale offline tool");
 	document.querySelector("#result").textContent = "PASS";
 })().catch(e => { document.querySelector("#result").textContent = "FAIL " + e.message; });
 </script>
