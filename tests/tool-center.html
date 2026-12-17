@@ -5,15 +5,16 @@
 <script src="../deepread.js"></script>
 <script src="../tools/ToolRuntime.js"></script>
 <script src="../tools/ToolDiscovery.js"></script>
+<script src="../agents/McpClient.js"></script>
+<script src="../agents/McpPreferences.js"></script>
 <script src="../agents/ToolCenter.js"></script>
 <script>
 (async () => {
 	const prefs = new Map(), R = DeepRead.ToolRuntime;
 	DeepRead._pref = (key, fallback) => prefs.get(key) ?? fallback;
 	DeepRead._setPref = (key, val) => prefs.set(key, val);
-	DeepRead.Mcp = { isEnabled: () => false, statuses: () => [] };
 	DeepRead.McpServer = { status: () => ({ enabled: false, count: 0 }), refresh() {} };
-	DeepRead.SidebarChat = { async _refreshMcpStatus() {} };
+	DeepRead.SidebarChat = { _doc: () => null, async _refreshMcpStatus() {} };
 	const xml = new DOMParser().parseFromString(await (await fetch("../pref.xhtml")).text(), "application/xml");
 	if (xml.querySelector("parsererror")) throw Error("Malformed preference pane");
 	const root = document.importNode(xml.documentElement, true);
@@ -23,6 +24,10 @@
 	check(providers.length === 3, "Missing provider sections");
 	for (const locale of ["en-US", "zh-CN"]) {
 		const resource = await (await fetch("../locale/" + locale + "/deepread.ftl")).text();
+		for (const node of root.querySelectorAll(".dr-mcp [data-l10n-id]")) {
+			const key = node.getAttribute("data-l10n-id");
+			check(resource.includes("\n" + key + " ="), "Missing " + key + " in " + locale);
+		}
 		for (const section of providers) {
 			const heading = section.firstElementChild;
 			const key = heading.getAttribute("data-l10n-id");
@@ -44,21 +49,57 @@
 	DeepRead.registerTool(tool);
 	globalThis.Zotero = { getMainWindow: () => window };
 	DeepRead.ToolCenter.mount(root);
+	DeepRead.McpPreferences.mount(root);
 	check(control("connection").hidden, "Connection details visible with sharing off");
+	const client = root.querySelector("#deepread-mcp-enabled"), sharing = control("export");
+	const settings = root.querySelector("#deepread-mcp-settings"), editor = root.querySelector("#deepread-mcp-config");
+	const save = root.querySelector("#deepread-mcp-save");
+	check(!settings.open && !client.checked && !sharing.checked, "Unexpected initial MCP state");
+	check(!settings.contains(sharing) && !control("connection").contains(control("center")), "Nested unrelated controls");
+	DeepRead.McpServer.setEnabled = () => { throw Error("Cannot save sharing"); };
+	sharing.click();
+	check(!sharing.checked && control("host").textContent === "Cannot save sharing", "Hidden sharing error");
+	prefs.set("extensions.deepread.mcp.servers", "{");
+	client.click();
+	check(!client.checked && settings.open && root.querySelector("#deepread-mcp-status").textContent, "Hidden client error");
+	prefs.delete("extensions.deepread.mcp.servers");
 	const endpoint = "http://127.0.0.1:24444/mcp";
-	DeepRead.McpServer.status = () => ({ enabled: true, hostAvailable: true, count: 1, endpoint });
-	control("refresh").click();
-	check(!control("connection").hidden && control("endpoint").value === endpoint, "Missing host URL");
+	let shared = false;
+	DeepRead.McpServer.setEnabled = value => { shared = value; };
+	DeepRead.McpServer.status = () => ({ enabled: shared, hostAvailable: true, count: 1, endpoint });
+	sharing.click();
+	check(!client.checked && !control("connection").hidden && control("endpoint").value === endpoint, "Sharing requires external tools");
+	client.click();
+	check(shared && DeepRead.Mcp.isEnabled(), "Cannot enable both directions");
+	sharing.click();
+	check(!shared && DeepRead.Mcp.isEnabled() && control("connection").hidden, "Turning off sharing disabled client");
+	client.click();
+	sharing.click();
+	settings.open = true;
+	const stored = DeepRead.Mcp.configText();
+	editor.value = "{";
+	editor.dispatchEvent(new Event("input"));
+	save.click();
+	check(editor.getAttribute("aria-invalid") && DeepRead.Mcp.configText() === stored, "Invalid edit replaced settings");
+	editor.value = '{"mcpServers":{"ext":{"url":"https://example.org/mcp"}}}';
+	editor.dispatchEvent(new Event("input"));
+	save.click();
+	check(save.disabled && DeepRead.Mcp.configText().includes("example.org") && control("endpoint").value === endpoint, "Client settings affected sharing URL");
+	settings.open = false;
 	const activeHost = DeepRead.McpServer.status;
-	DeepRead.McpServer.status = () => ({ ...activeHost(), hostDisabled: true });
-	control("refresh").click();
-	check(control("connection").hidden, "Offered a connection to a disabled server");
+	let copied;
+	DeepRead._writeClipboard = text => { copied = text; };
+	for (const state of [{ hostDisabled: true }, { hostAvailable: false }, { count: 0 }, { endpoint: null }]) {
+		DeepRead.McpServer.status = () => ({ ...activeHost(), ...state });
+		control("copy-url").click();
+		check(control("connection").hidden && !control("endpoint").value && !copied && control("host").textContent, "Offered an unavailable server");
+	}
 	DeepRead.McpServer.status = activeHost;
 	control("refresh").click();
 	for (const lang of ["zh", "en"]) {
 		DeepRead._locale = lang;
-		let copied;
-		DeepRead._writeClipboard = text => { copied = text; };
+		control("copy-url").click();
+		check(copied === endpoint && control("copy-status").textContent, "Copied wrong URL");
 		control("copy-prompt").click();
 		check(copied === control("connect-prompt").textContent && [endpoint, "Streamable HTTP", "deepread_", lang === "zh" ? "请" : "Please"].every(s => copied.includes(s)), "Wrong connection request");
 	}

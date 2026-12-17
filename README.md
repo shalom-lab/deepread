@@ -61,10 +61,14 @@
 
 ## 📖 Usage Guide
 
+### Use external tools in DeepRead
+
+In **Settings → DeepRead → MCP Tools**, expand **Configure external services (JSON)**. Use the Streamable HTTP URL supplied by each service, save the configuration and enable **Use external tools in DeepRead**. This lets floating chat call those services. Tool sharing is independent.
+
 ### Connect an MCP client to DeepRead
 
 1. Keep Zotero running. In **Settings → Zotero MCP Plugin**, enable the server. Install the [Zotero MCP plugin](https://github.com/cookjohn/zotero-mcp/releases/latest) if that settings pane is missing.
-2. In **Settings → DeepRead → DeepRead Tools**, enable **Share DeepRead tools with other apps via MCP**. Copy the **Local client URL** shown there.
+2. In **Settings → DeepRead → MCP Tools**, enable **Share DeepRead tools with other apps**. Use **Copy URL** to copy the current local address. **Use external tools in DeepRead** can stay off.
 3. Expand **Connection request for your AI assistant**, copy the request, and paste it into an MCP-capable assistant on this computer. With the default port it reads “Please connect to my local DeepRead MCP service at `http://127.0.0.1:23120/mcp` using Streamable HTTP and list the tools whose names start with `deepread_`.”
 4. If the client requires manual setup, select **Streamable HTTP** in its MCP settings and enter the local client URL. Refresh the tool list and look for names starting with `deepread_` to verify the connection.
 

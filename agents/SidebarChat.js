@@ -1029,12 +1029,16 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			DeepRead._fillModelPicker(picker, cfg._providerName || "gemini", cfg.model || "");
 		},
 
+		_externalMcpStatus() {
+			const state = DeepRead.Mcp?.isEnabled() ? this._mcpLabel || "…" : this._t("已关闭", "off");
+			return this._t("外接 MCP · ", "External MCP · ") + state;
+		},
+
 		_paintModel(doc) {
 			if (!doc) return;
 			const el = doc.querySelector("[data-role='model']");
-			const mcp = DeepRead.Mcp?.isEnabled() ? this._mcpLabel || "MCP …" : this._t("MCP 已关闭", "MCP off");
 			if (el) {
-				el.textContent = this._t("内置", "Built-in") + " · " + this._nativeTools().length + " | " + mcp;
+				el.textContent = this._t("内置", "Built-in") + " · " + this._nativeTools().length + " | " + this._externalMcpStatus();
 				el.title = this._t("输入 /tools 查看当前工具", "Type /tools to list the current tools");
 			}
 			if (!doc.querySelector(".deepread-model-picker")) this._mountModelPicker(doc);
@@ -1485,7 +1489,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				const plain = label.replace(/\s+/g, " ").trim().slice(0, 180).replace(/[\\`*_\[\]<>!&]/g, c => "&#" + c.charCodeAt(0) + ";");
 				sections.get(source).push("- " + id + (plain ? " · " + plain : ""));
 			}
-			return [this._mcpLabel, ...Array.from(sections, ([source, entries]) =>
+			return [this._externalMcpStatus(), ...Array.from(sections, ([source, entries]) =>
 				"**" + source + " (" + entries.length + ")**\n\n" + entries.join("\n"))].join("\n\n");
 		},
 
@@ -1493,13 +1497,13 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			const local = this._nativeTools();
 			const mcp = DeepRead.Mcp;
 			if (!mcp || !mcp.isEnabled()) {
-				this._mcpLabel = this._t("MCP 已关闭", "MCP off");
+				this._mcpLabel = "";
 				return local;
 			}
 			try {
 				const discovered = await mcp.listTools();
 				if (!mcp.isEnabled()) {
-					this._mcpLabel = this._t("MCP 已关闭", "MCP off");
+					this._mcpLabel = "";
 					return local;
 				}
 				const tools = discovered.filter(remote => DeepRead.ToolRuntime.enabled(remote) &&
@@ -1508,12 +1512,12 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				const active = mcp.statuses().filter(s => s.state !== "disabled");
 				const offline = active.filter(s => s.state === "offline").map(s => s.id);
 				this._mcpLabel = active.length
-					? this._t(`MCP · ${tools.length} 个工具`, `MCP · ${tools.length} tools`)
-					: this._t("MCP · 未启用服务", "MCP · no servers enabled");
+					? this._t(`${tools.length} 个工具`, `${tools.length} tools`)
+					: this._t("未启用服务", "no servers enabled");
 				if (offline.length) this._mcpLabel += this._t(" · 离线 ", " · offline ") + offline.join(", ");
 				return local.concat(tools);
 			} catch (e) {
-				this._mcpLabel = this._t("MCP 不可用，请检查设置", "MCP unavailable · check settings");
+				this._mcpLabel = this._t("不可用，请检查设置", "unavailable · check settings");
 				DeepRead.log("SidebarChat mcp: " + (e.message || e));
 				return local;
 			}

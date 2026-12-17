@@ -46,9 +46,12 @@
 		function status() {
 			const info = bridge.status();
 			el("export").checked = info.enabled;
-			el("connection").hidden = !(info.enabled && info.hostAvailable && !info.hostDisabled && info.endpoint);
-			el("endpoint").value = info.endpoint || "";
-			el("connect-prompt").textContent = info.endpoint ? t(
+			const ready = info.enabled && info.hostAvailable && !info.hostDisabled && info.endpoint && info.count > 0;
+			const url = ready ? info.endpoint : "";
+			if (el("endpoint").value !== url) el("copy-status").textContent = "";
+			el("connection").hidden = !ready;
+			el("endpoint").value = url;
+			el("connect-prompt").textContent = ready ? t(
 				`请用 Streamable HTTP 连接我本机的 DeepRead MCP（${info.endpoint}），并列出名称以 deepread_ 开头的工具。`,
 				`Please connect to my local DeepRead MCP service at ${info.endpoint} using Streamable HTTP and list the tools whose names start with deepread_.`
 			) : "";
@@ -58,7 +61,8 @@
 				else if (!info.hostAvailable) message = t("请先安装或启用支持工具注册的 Zotero MCP 插件。", "Install or enable a Zotero MCP plugin version that supports tool registration.");
 				else if (info.hostDisabled) message = t("请在 Zotero MCP 插件设置中启用服务器。", "Enable the server in the Zotero MCP plugin settings.");
 				else if (!info.endpoint) message = t("请在 Zotero MCP 插件设置中检查服务器端口。", "Check the server port in the Zotero MCP plugin settings.");
-				else message = t("已向 Zotero MCP 注册的 DeepRead 工具数：", "DeepRead tools registered with Zotero MCP: ") + info.count;
+				else if (!info.count) message = t("尚无可共享的工具，请检查下方工具列表。", "No tools to share. Check the tool list below.");
+				else message = t(`已向 Zotero MCP 注册 ${info.count} 个工具`, `${info.count} tools registered with Zotero MCP`);
 			}
 			el("host").textContent = message;
 		}
@@ -108,22 +112,33 @@
 				fill();
 			} catch (e) { el("result").textContent = e.message; }
 		}
+		const refreshIfOpen = () => { if (el("center").open) refresh(); };
+		root.addEventListener("deepread-mcp-change", refreshIfOpen);
 		el("export").onchange = () => {
 			try {
 				bridge.setEnabled(el("export").checked);
-				if (el("center").open) refresh();
-			} catch (e) { el("result").textContent = e.message; }
+				refreshIfOpen();
+			} catch (e) {
+				status();
+				el("host").textContent = e.message;
+				return;
+			}
 			status();
 		};
-		el("center").ontoggle = () => { if (el("center").open) refresh(); };
-		el("copy-prompt").onclick = () => {
+		el("center").ontoggle = refreshIfOpen;
+		let copyTimer;
+		function copy(request) {
 			status();
 			if (el("connection").hidden) return;
+			doc.defaultView.clearTimeout(copyTimer);
 			try {
-				DeepRead._writeClipboard(el("connect-prompt").textContent, doc);
-				el("copy-status").textContent = t("已复制", "Copied");
+				DeepRead._writeClipboard(request ? el("connect-prompt").textContent : el("endpoint").value, doc);
+				el("copy-status").textContent = request ? t("已复制连接请求", "Connection request copied") : t("已复制地址", "URL copied");
+				copyTimer = doc.defaultView.setTimeout(() => { el("copy-status").textContent = ""; }, 2500);
 			} catch (e) { el("copy-status").textContent = e.message; }
-		};
+		}
+		el("copy-url").onclick = () => copy(false);
+		el("copy-prompt").onclick = () => copy(true);
 		el("refresh").onclick = refresh;
 		el("args").value = "{}";
 		list.onchange = () => { el("args").value = "{}"; el("result").textContent = ""; paint(); };

@@ -259,7 +259,7 @@ DeepRead 负责把对话存成好看的 HTML；Zotero 笔记编辑器的观感�
 
 同一轮里需要确认的外接 MCP 调用也会列在这张清单里，可以展开查看完整参数。执行后，外接工具的回执显示服务返回的内容。遇到超时或断连，会标明执行结果待核实。
 
-在 Zotero 设置的 DeepRead 页面中，可保存一个或多个 Streamable HTTP 服务，再打开外接 MCP 开关。例如，下方配置启用本机 Zotero MCP，同时保留一个暂时停用的服务。第二个地址可替换为你自己的端点。
+在「设置 → DeepRead → MCP 工具」展开「配置外部服务（JSON）」，填写服务方提供的 Streamable HTTP 地址，保存后勾选「DeepRead 调用外部工具」。下面的示例使用本机 Zotero MCP 的默认端口，另一个服务暂时停用。请按实际服务修改地址。
 
 ```json
 {
@@ -270,15 +270,15 @@ DeepRead 负责把对话存成好看的 HTML；Zotero 笔记编辑器的观感�
 }
 ```
 
-关闭总开关会保留配置。也可以保存 `{"mcpServers": {}}` 清空服务列表。
+关闭「DeepRead 调用外部工具」会保留配置，也不影响对外共享。可以保存 `{"mcpServers": {}}` 清空服务列表。
 
-在「Zotero 设置 → DeepRead → DeepRead 工具」展开「查看与测试工具」，可查看参数、最近一次调用和耗时，单独停用工具，或输入 JSON 参数测试。测试写入也会显示勾选清单。删除、合并等操作需要主动勾选。
+在「设置 → DeepRead → MCP 工具」展开「管理与测试工具」，可查看参数、最近一次调用和耗时，单独停用工具，或输入 JSON 参数测试。测试写入也会显示勾选清单。删除、合并等操作需要主动勾选。
 
 ### 从其他应用连接 DeepRead 工具
 
 1. 保持 Zotero 运行，在「设置 → Zotero MCP Plugin」里启用服务器。如果没有这个设置页，先安装 [Zotero MCP 插件](https://github.com/cookjohn/zotero-mcp/releases/latest)。
-2. 打开「设置 → DeepRead → DeepRead 工具」，勾选「通过 MCP 向其他应用提供 DeepRead 工具」，复制下方的「本机客户端地址」。
-3. 展开「发给 AI 助手的连接请求」，点「复制连接请求」，粘贴给同一台电脑上支持 MCP 的助手。使用默认端口时，内容是「请用 Streamable HTTP 连接我本机的 DeepRead MCP（`http://127.0.0.1:23120/mcp`），并列出名称以 `deepread_` 开头的工具。」
+2. 打开「设置 → DeepRead → MCP 工具」，勾选「其他应用调用 DeepRead 工具」，点「复制地址」。无需勾选「DeepRead 调用外部工具」。
+3. 也可以展开「给 AI 助手的连接请求」，点「复制连接请求」，粘贴给同一台电脑上支持 MCP 的助手。使用默认端口时，内容是「请用 Streamable HTTP 连接我本机的 DeepRead MCP（`http://127.0.0.1:23120/mcp`），并列出名称以 `deepread_` 开头的工具。」
 4. 如果客户端需要手动配置，在它的 MCP 设置里选择 **Streamable HTTP**，填入本机客户端地址。刷新工具列表，看到 `deepread_` 开头的工具即可确认连接成功。
 
 写工具先返回 `planId` 和各行 ID。客户端提交 `deepread_apply_plan` 后，你在 Zotero 中勾选并执行或取消，客户端再用 `deepread_plan_result` 查看结果。方案五分钟内有效，只能提交一次，完成后的回执保留五分钟。

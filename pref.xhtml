@@ -28,6 +28,32 @@
 		#deepread-pref-fragment .deepread-pref-provider:first-of-type { margin-top: 6px; }
 		#deepread-pref-fragment .deepread-pref-help { margin: 0 0 4px; opacity: .8; }
 		#deepread-pref-fragment input, #deepread-pref-fragment textarea { box-sizing: border-box; }
+		#deepread-pref-fragment .dr-mcp { gap: 10px; overflow-wrap: anywhere; }
+		.dr-mcp .dr-direction {
+			display: grid;
+			grid-template-columns: 20px minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 8px;
+			font-weight: 600;
+			cursor: pointer;
+		}
+		.dr-mcp .dr-direction svg { color: light-dark(#285fc4, #8cb4ff); }
+		.dr-mcp .dr-share svg { color: light-dark(#117564, #6cdcc7); }
+		.dr-mcp .dr-direction input { margin: 0; cursor: pointer; }
+		.dr-mcp .dr-body { margin: 3px 0 0 28px; }
+		.dr-mcp summary { cursor: pointer; padding: 3px 0; }
+		.dr-mcp summary:hover, .dr-mcp .dr-direction:hover { color: AccentColor; }
+		.dr-mcp .dr-share, .dr-mcp [data-tools="center"] {
+			border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+			padding-top: 10px;
+		}
+		.dr-mcp .dr-status { display: flex; justify-content: space-between; gap: 6px; }
+		.dr-mcp .dr-status span:not(:empty) { margin: 2px 0 6px; }
+		.dr-mcp .dr-row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+		.dr-mcp .dr-row input { flex: 1; min-width: 0; font-family: monospace; }
+		.dr-mcp .dr-row button { flex-shrink: 0; margin: 0; }
+		.dr-mcp textarea { width: 100%; font-family: monospace; resize: vertical; }
+		.dr-mcp pre { white-space: pre-wrap; }
 	</html:style>
 
 	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-title">
@@ -112,47 +138,67 @@
 		<html:p data-l10n-id="deepread-pref-sidebar-help" class="deepread-pref-help" />
 	</html:section>
 	<html:hr />
-	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-mcp-title">
+	<html:section class="deepread-pref-section dr-mcp" aria-labelledby="deepread-heading-mcp-title">
 		<html:h2 id="deepread-heading-mcp-title" data-l10n-id="deepread-pref-mcp-title" />
-		<html:label>
-			<html:input id="deepread-mcp-enabled" type="checkbox" />
-			<html:span data-l10n-id="deepread-pref-mcp-enabled" />
-		</html:label>
-		<html:p data-l10n-id="deepread-pref-mcp-mode" style="margin:4px 0 8px;" />
-		<html:label for="deepread-mcp-config" data-l10n-id="deepread-pref-mcp-config" />
-		<html:textarea id="deepread-mcp-config" rows="7" spellcheck="false"
-			aria-describedby="deepread-mcp-help deepread-mcp-status"
-			style="width:100%; box-sizing:border-box; font-family:monospace; resize:vertical;" />
-		<html:p id="deepread-mcp-help" data-l10n-id="deepread-pref-mcp-help" style="margin:4px 0;" />
-		<html:details>
-			<html:summary data-l10n-id="deepread-pref-mcp-example" />
-			<html:pre style="white-space:pre-wrap;">{
+		<html:div>
+			<html:label class="dr-direction">
+				<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4 M12 4v12m-5-5 5 5 5-5" />
+				</svg>
+				<html:span data-l10n-id="deepread-pref-mcp-enabled" />
+				<html:input id="deepread-mcp-enabled" type="checkbox" aria-describedby="deepread-mcp-mode" />
+			</html:label>
+			<html:div class="dr-body">
+				<html:p id="deepread-mcp-mode" class="deepread-pref-help" data-l10n-id="deepread-pref-mcp-mode" />
+				<html:details id="deepread-mcp-settings">
+					<html:summary id="deepread-mcp-settings-title" data-l10n-id="deepread-pref-mcp-settings" />
+					<html:textarea id="deepread-mcp-config" rows="7" spellcheck="false"
+						aria-labelledby="deepread-mcp-settings-title"
+						aria-describedby="deepread-mcp-help deepread-mcp-status" />
+					<html:p id="deepread-mcp-help" class="deepread-pref-help" data-l10n-id="deepread-pref-mcp-help" />
+					<html:details>
+						<html:summary data-l10n-id="deepread-pref-mcp-example" />
+						<html:pre>{
   "mcpServers": {
-    "zotero": { "url": "http://127.0.0.1:23120/mcp" },
-    "research": { "url": "https://example.org/mcp", "enabled": false }
+    "research": { "url": "https://example.org/mcp" },
+    "notes": { "url": "https://example.net/mcp", "enabled": false }
   }
 }</html:pre>
-		</html:details>
-		<hbox align="center" style="gap:8px; margin-top:6px;">
-			<html:button type="button" id="deepread-mcp-save" data-l10n-id="deepread-pref-mcp-save" />
-			<html:span id="deepread-mcp-status" role="status" aria-live="polite" />
-		</hbox>
-	</html:section>
-	<html:hr />
-	<html:section class="deepread-pref-section" aria-labelledby="deepread-heading-tools-title">
-		<html:h2 id="deepread-heading-tools-title" data-l10n-id="deepread-pref-tools-title" />
-		<html:label><html:input type="checkbox" data-tools="export" /> <html:span data-l10n-id="deepread-pref-tools-export" /></html:label>
-		<html:p class="deepread-pref-help" data-l10n-id="deepread-pref-tools-export-help" />
-		<html:p data-tools="host" role="status" style="margin:4px 0;" />
-		<html:div data-tools="connection" hidden="hidden">
-			<html:label for="deepread-export-url" data-l10n-id="deepread-pref-tools-endpoint" />
-			<html:input id="deepread-export-url" data-tools="endpoint" type="text" readonly="readonly" style="width:100%;font-family:monospace;" />
-			<html:details>
-				<html:summary data-l10n-id="deepread-pref-tools-connect-example" />
-				<html:p data-tools="connect-prompt" style="overflow-wrap:anywhere;user-select:all;" />
-				<html:button type="button" data-tools="copy-prompt" data-l10n-id="deepread-pref-tools-copy-prompt" />
-				<html:span data-tools="copy-status" role="status" />
-			</html:details>
+					</html:details>
+					<html:div class="dr-row">
+						<html:button type="button" id="deepread-mcp-save" data-l10n-id="deepread-pref-mcp-save" />
+						<html:span id="deepread-mcp-status" role="status" />
+					</html:div>
+				</html:details>
+			</html:div>
+		</html:div>
+		<html:div class="dr-share">
+			<html:label class="dr-direction">
+				<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4 M12 16V4m-5 5 5-5 5 5" />
+				</svg>
+				<html:span data-l10n-id="deepread-pref-tools-export" />
+				<html:input data-tools="export" type="checkbox" aria-describedby="deepread-export-help" />
+			</html:label>
+			<html:div class="dr-body">
+				<html:p id="deepread-export-help" class="deepread-pref-help" data-l10n-id="deepread-pref-tools-export-help" />
+				<html:div class="dr-status">
+					<html:span data-tools="host" role="status" />
+					<html:span data-tools="copy-status" role="status" />
+				</html:div>
+				<html:div data-tools="connection" hidden="hidden">
+					<html:label for="deepread-export-url" data-l10n-id="deepread-pref-tools-endpoint" />
+					<html:div class="dr-row">
+						<html:input id="deepread-export-url" data-tools="endpoint" type="text" readonly="readonly" />
+						<html:button type="button" data-tools="copy-url" data-l10n-id="deepread-pref-tools-copy-url" />
+					</html:div>
+					<html:details>
+						<html:summary data-l10n-id="deepread-pref-tools-connect-example" />
+						<html:p data-tools="connect-prompt" style="user-select:all;" />
+						<html:button type="button" data-tools="copy-prompt" data-l10n-id="deepread-pref-tools-copy-prompt" />
+					</html:details>
+				</html:div>
+			</html:div>
 		</html:div>
 		<html:details data-tools="center">
 			<html:summary data-l10n-id="deepread-pref-tools-list" />

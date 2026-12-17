@@ -6,7 +6,8 @@ DeepRead.McpPreferences = {
 		const save = root.querySelector("#deepread-mcp-save");
 		const status = root.querySelector("#deepread-mcp-status");
 		const mcp = DeepRead.Mcp;
-		const refreshSidebar = () => {
+		const refreshTools = () => {
+			root.dispatchEvent(new root.ownerDocument.defaultView.Event("deepread-mcp-change"));
 			if (DeepRead.SidebarChat?._doc()) DeepRead.SidebarChat._refreshMcpStatus();
 		};
 		const clearStatus = () => {
@@ -18,16 +19,17 @@ DeepRead.McpPreferences = {
 		master.checked = mcp.isEnabled();
 		editor.value = mcp.configText();
 		editor.placeholder = (DeepRead._locale === "zh"
-			? "填写 DeepRead 要连接的外部 MCP 服务；将示例 URL 替换为服务方提供的地址。"
-			: "Enter external MCP services for DeepRead to use; replace the example URL with your provider’s address.")
+			? "请将示例网址替换为外部服务提供的地址。"
+			: "Replace the example URL with your service provider’s address.")
 			+ "\n" + JSON.stringify({ mcpServers: { service_name: { url: "https://example.org/mcp" } } }, null, 2);
 		save.disabled = true;
 		master.onchange = () => {
 			try {
 				mcp.setEnabled(master.checked);
-				refreshSidebar();
+				refreshTools();
 			} catch (e) {
 				master.checked = mcp.isEnabled();
+				root.querySelector("#deepread-mcp-settings").open = true;
 				clearStatus();
 				status.textContent = e.message;
 			}
@@ -49,7 +51,7 @@ DeepRead.McpPreferences = {
 			editor.value = mcp.configText();
 			save.disabled = true;
 			status.setAttribute("data-l10n-id", "deepread-pref-mcp-saved");
-			refreshSidebar();
+			refreshTools();
 		};
 	}
 };
