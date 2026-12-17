@@ -6,6 +6,7 @@
 <script src="../deepread.js"></script>
 <script src="../agents/SidebarChat.js"></script>
 <script>
+(async () => {
 try {
 	const side = DeepRead.SidebarChat;
 	const frame = side._frame = document.querySelector("iframe");
@@ -41,6 +42,48 @@ try {
 	preset.firstElementChild.click();
 	doc.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 	check(preset.firstElementChild.getAttribute("aria-expanded") === "false", "escape did not close");
+	const records = { side: structuredClone(side._presets), item: [{ name: "Item A", prompt: "item prompt" }, { name: "Item B", prompt: "second item" }] };
+	DeepRead.Store = {
+		readPresets: async sidebar => ({ presets: structuredClone(records[sidebar ? "side" : "item"]), defaultId: "second" }),
+		savePresets: async (rows, sidebar) => { records[sidebar ? "side" : "item"] = structuredClone(rows); }
+	};
+	const pin = async index => {
+		preset.querySelectorAll('[data-preset-pin]')[index].click();
+		await DeepRead._presetPinWrite;
+		await Promise.resolve();
+	};
+	const tags = () => [...find('[data-role="pinned-presets"]').querySelectorAll('[data-pinned-send]')];
+	await pin(1); await pin(0);
+	check(tags().map(b => b.textContent).join('|') === 'Second|' + side._presets[0].name, "pin insertion order lost");
+	check(preset.value === "first", "pin changed selected preset");
+	await pin(1); await pin(1);
+	check(tags()[1].textContent === 'Second', "repin did not append at end");
+	await side.loadPrompts(); side._paintPresetPicker(preset, preset.value);
+	check(tags()[1].textContent === 'Second', "pin order did not survive reload");
+	let sent = [], finish;
+	side._send = text => { sent.push(text); return new Promise(resolve => { finish = resolve; }); };
+	find('[data-role="input"]').value = 'unsent draft';
+	tags()[1].click(); tags()[1].click();
+	check(sent.length === 1 && sent[0] === 'p2', "tag did not send exact preset once");
+	check(find('[data-role="input"]').value === 'unsent draft', "tag erased draft");
+	finish(); await Promise.resolve(); await Promise.resolve();
+	side._busy = true; tags()[0].click(); await Promise.resolve(); await Promise.resolve();
+	check(sent.length === 1, "tag sent while chat busy"); side._busy = false;
+	find('[data-role="pinned-presets"] span button:last-child').click();
+	await DeepRead._presetPinWrite; await Promise.resolve();
+	check(tags().length === 1 && tags()[0].textContent === 'Second', "tag unpin failed");
+	const itemPicker = DeepRead._createPresetPicker(document);
+	document.body.appendChild(itemPicker);
+	DeepRead.cachedPresets = records.item;
+	DeepRead._fillPresetPicker(itemPicker, records.item, 0);
+	itemPicker.querySelectorAll('[data-preset-pin]')[1].click();
+	await DeepRead._presetPinWrite; await Promise.resolve();
+	check(records.item[1].pinOrder > 0 && !records.item[0].pinOrder, "item preset pin not saved");
+	check(DeepRead._pinnedPresets(records.side).length === 1, "item pins changed floating presets");
+	itemPicker.querySelectorAll('[data-preset-pin]')[1].click();
+	await DeepRead._presetPinWrite; await Promise.resolve();
+	check(!records.item[1].pinOrder, "item preset unpin failed");
 	document.querySelector("#result").textContent = "PASS";
 } catch(e) { document.querySelector("#result").textContent = "FAIL " + e.message; }
+})();
 </script>

@@ -1699,6 +1699,91 @@ DeepRead = {
 		});
 	},
 
+	_pinnedPresets(presets) {
+		return presets.filter(p => Number.isFinite(p.pinOrder) && p.pinOrder > 0).sort((a, b) => a.pinOrder - b.pinOrder);
+	},
+
+	_togglePresetPin(preset, sidebar) {
+		const update = async () => {
+			const { presets, defaultId } = await this.Store.readPresets(sidebar);
+			const index = presets.findIndex(p => preset.id ? p.id === preset.id : p.name === preset.name && p.prompt === preset.prompt);
+			if (index < 0) return;
+			const p = presets[index];
+			const order = this._pinnedPresets(presets).reduce((max, row) => Math.max(max, row.pinOrder), 0) + 1;
+			presets[index] = { ...p, pinOrder: p.pinOrder > 0 ? 0 : order };
+			if (sidebar) await this.SidebarChat.savePrompts(presets, defaultId);
+			else await this.savePromptPresets(presets);
+		};
+		const pending = (this._presetPinWrite || Promise.resolve()).then(update);
+		this._presetPinWrite = pending.catch(() => {});
+		return pending;
+	},
+
+	_addPresetPinControl(row, preset, sidebar, refresh) {
+		const doc = row.ownerDocument;
+		const text = doc.createElement("span");
+		text.textContent = row.textContent;
+		text.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+		row.replaceChildren(text);
+		row.style.display = "flex";
+		row.style.alignItems = "center";
+		row.style.gap = "8px";
+		const pin = doc.createElement("button");
+		pin.type = "button";
+		pin.dataset.presetPin = "true";
+		pin.textContent = preset.pinOrder > 0 ? "Unpin" : "Pin";
+		pin.title = this._locale === "zh" ? (preset.pinOrder > 0 ? "取消固定" : "固定为快捷指令") : pin.textContent;
+		pin.setAttribute("aria-label", pin.title + " · " + preset.name);
+		pin.setAttribute("aria-pressed", String(preset.pinOrder > 0));
+		pin.style.cssText = "flex:none;border:0;background:transparent;color:#6366c9;font-size:10px;padding:2px 5px;cursor:pointer";
+		pin.addEventListener("click", async event => {
+			event.stopPropagation();
+			pin.disabled = true;
+			try { await this._togglePresetPin(preset, sidebar); refresh(); }
+			catch (e) { pin.disabled = false; pin.textContent = this._locale === "zh" ? "重试" : "Retry"; pin.title = e.message; }
+		});
+		row.appendChild(pin);
+	},
+
+	_renderPinnedPresets(host, presets, send, unpin) {
+		const doc = host.ownerDocument;
+		host.replaceChildren();
+		host.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;margin:5px 0;min-width:0";
+		const pinned = this._pinnedPresets(presets);
+		if (!pinned.length) host.style.display = "none";
+		for (const preset of pinned) {
+			const tag = doc.createElement("span");
+			tag.style.cssText = "display:inline-flex;max-width:100%;border:1px solid #d7d7e9;border-radius:4px;background:#f5f5fb";
+			const button = doc.createElement("button");
+			button.type = "button";
+			button.dataset.pinnedSend = "true";
+			button.disabled = !!host._sending;
+			button.textContent = preset.name;
+			button.title = (this._locale === "zh" ? "立即发送：" : "Send now: ") + preset.name;
+			button.style.cssText = "border:0;background:transparent;color:#4c4c85;padding:4px 7px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer";
+			button.addEventListener("click", async () => {
+				if (host._sending) return;
+				host._sending = true;
+				for (const b of host.querySelectorAll('[data-pinned-send]')) b.disabled = true;
+				try { await send(preset); }
+				catch (e) { button.title = e.message; }
+				finally { host._sending = false; for (const b of host.querySelectorAll('[data-pinned-send]')) b.disabled = false; }
+			});
+			const remove = doc.createElement("button");
+			remove.type = "button";
+			remove.textContent = "×";
+			remove.title = "Unpin · " + preset.name;
+			remove.setAttribute("aria-label", remove.title);
+			remove.style.cssText = "border:0;background:transparent;color:#888;padding:2px 5px;cursor:pointer";
+			remove.addEventListener("click", async () => {
+				remove.disabled = true;
+				try { await unpin(preset); } catch (e) { remove.disabled = false; remove.title = e.message; }
+			});
+			tag.append(button, remove);
+			host.appendChild(tag);
+		}
+	},
+
 	_fillPresetPicker(picker, presets, selectedIndex) {
 		if (!picker) return;
 		const doc = picker.ownerDocument;
@@ -1743,6 +1828,9 @@ DeepRead = {
 			opt.title = full;
 			const selected = val === cur;
 			this._stylePickerOption(opt, selected);
+			this._addPresetPinControl(opt, p, false, () => this._fillPresetPicker(picker, this.cachedPresets, picker.value));
+			opt.tabIndex = 0;
+			opt.addEventListener("keydown", e => { if (e.target === opt && ["Enter", " "].includes(e.key)) { e.preventDefault(); opt.click(); } });
 			opt.addEventListener("click", (e) => {
 				e.stopPropagation();
 				this._closePickerMenus(doc);
@@ -1763,6 +1851,7 @@ DeepRead = {
 		const curFull = ((curPreset && curPreset.name) || "") + curMark;
 		btn.textContent = curFull.length > 36 ? curFull.substring(0, 36) + "..." : (curFull || (this._locale === "zh" ? "选择预设" : "Choose preset"));
 		btn.title = curFull;
+		picker._refreshPins?.();
 	},
 
 	async _applyChatModelSelection(value) {
@@ -2162,7 +2251,7 @@ DeepRead = {
 				const prompt = mPromptInput.value.trim();
 				if (!name || !prompt) { this.showAlert(this.getString("alert-title"), this.getString("alert-empty-fields")); return; }
 				const newList = [...this.cachedPresets];
-				newList[idx] = { name, prompt };
+				newList[idx] = { ...newList[idx], name, prompt };
 				await this.savePromptPresets(newList);
 				refreshManageList();
 				manageListBox.value = String(idx);
@@ -2468,6 +2557,19 @@ DeepRead = {
 			presetRow.appendChild(presetSelect);
 			presetRow.appendChild(fillBtn);
 			presetRow.appendChild(runBtn);
+			const pinnedRow = doc.createElement("div");
+			pinnedRow.className = "deepread-pinned-presets";
+			presetSelect._refreshPins = () => this._renderPinnedPresets(pinnedRow, this.cachedPresets || [], async preset => {
+				if (runBtn.disabled || chatTabContent.querySelector(".deepread-loading-indicator-cls")) return;
+				const selectedIDs = Array.from(chatTabContent.querySelectorAll(".deepread-att-cb:checked")).map(cb => parseInt(cb.value, 10));
+				runBtn.disabled = true;
+				try { await this.handleSendMessage(topLevelItem, preset.prompt, selectedIDs); }
+				finally { updatePresetBtnState(); }
+			}, async preset => {
+				await this._togglePresetPin(preset, false);
+				this._fillPresetPicker(presetSelect, this.cachedPresets, presetSelect.value);
+			});
+			presetSelect._refreshPins();
 			// 预设栏挂到输入区上方（见下方 inputDiv）
 			updatePresetBtnState();
 
@@ -2736,6 +2838,7 @@ DeepRead = {
 
 			// 预设栏紧贴输入框上方：填入=追加，发送=替换后发送
 			inputDiv.appendChild(presetRow);
+			inputDiv.appendChild(pinnedRow);
 			inputDiv.appendChild(input);
 			inputDiv.appendChild(bottomRow);
 			chatTabContent.appendChild(inputDiv);

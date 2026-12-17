@@ -491,6 +491,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
         <button type="button" class="btn btn-ghost" data-act="fill">${this._esc(this._t("填入", "Fill"))}</button>
         <button type="button" class="btn btn-ghost" data-act="run">${run}</button>
       </div>
+      <div data-role="pinned-presets"></div>
       <textarea data-role="input" placeholder="${placeholder}"></textarea>
       <div class="send-row">
         <div class="model-slot" data-role="model-slot"></div>
@@ -646,6 +647,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 					doc.activeElement?.scrollIntoView?.({ block: "nearest" });
 				});
 				picker.addEventListener("keydown", e => {
+					if (e.target.dataset?.presetPin && e.key !== "Escape") return;
 					if (e.key === "Escape" && menu.style.display === "block") {
 						e.preventDefault();
 						btn.click();
@@ -681,13 +683,18 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			btn.setAttribute("aria-label", menu.getAttribute("aria-label") + " · " + btn.textContent);
 			btn.disabled = !rows.length || (picker.dataset.role === "chat-list" && this._busy);
 			for (const row of rows) {
-				const opt = doc.createElement("button");
+				const opt = doc.createElement(picker.dataset.role === "preset" ? "div" : "button");
 				opt.type = "button";
 				opt.tabIndex = -1;
 				opt.setAttribute("role", "option");
 				opt.setAttribute("aria-selected", String(row === selected));
 				opt.textContent = opt.title = row.label;
 				DeepRead._stylePickerOption(opt, row === selected);
+				if (picker.dataset.role === "preset") {
+					const preset = this._presets.find(p => p.id === row.id);
+					DeepRead._addPresetPinControl(opt, preset, true, () => this._paintPresetPicker(picker, picker.value));
+					opt.addEventListener("keydown", e => { if (e.target === opt && ["Enter", " "].includes(e.key)) { e.preventDefault(); opt.click(); } });
+				}
 				opt.addEventListener("click", () => {
 					DeepRead._closePickerMenus(doc);
 					btn.focus();
@@ -1022,6 +1029,11 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			const rows = this._presets.map(p => ({ id: p.id, label: p.name || this._t("未命名预设", "Untitled preset") }));
 			const current = rows.some(p => p.id === preferredId) ? preferredId : this._defaultPresetId;
 			this._fillListPicker(picker, rows, current, this._t("暂无预设", "No presets"));
+			const doc = picker.ownerDocument;
+			const host = doc.querySelector('[data-role="pinned-presets"]');
+			if (host) DeepRead._renderPinnedPresets(host, this._presets,
+				preset => { if (!this._busy && !this._sending) return this._send(preset.prompt, doc); },
+				async preset => { await DeepRead._togglePresetPin(preset, true); this._paintPresetPicker(picker, picker.value); });
 		},
 
 		_mountModelPicker(doc) {
@@ -1390,6 +1402,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			if (!root) return;
 			const chatButton = root.querySelector("[data-role='chat-list'] .deepread-picker-btn");
 			if (chatButton) chatButton.disabled = busy || !root.querySelector("[data-role='chat-list'] [role='option']");
+			root.querySelectorAll('[data-pinned-send]').forEach(button => { button.disabled = !!busy; });
 			["[data-act='send']", "[data-act='run']", "[data-act='clear']", "[data-act='fold-all']"].forEach(sel => {
 				const btn = root.querySelector(sel);
 				if (btn) btn.disabled = !!busy;
