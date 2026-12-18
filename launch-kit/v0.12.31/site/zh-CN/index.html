@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeepRead · 在 Zotero 里精读医学论文</title><meta name="description" content="在 Zotero 里借助 AI 读懂科研论文，理解研究设计、追问结果、核对原文并保存阅读笔记。浮窗用于整理文献。"><link rel="canonical" href="https://shalom-lab.github.io/deepread/zh-CN/"><link rel="icon" href="../logo.svg"><link rel="stylesheet" href="../style.css">
+ <meta property="og:title" content="DeepRead · 在 Zotero 里精读医学论文">
+<meta property="og:description" content="在 Zotero 里借助 AI 读懂科研论文，理解研究设计、追问结果、核对原文并保存阅读笔记。浮窗用于整理文献。">
+<meta property="og:image" content="https://shalom-lab.github.io/deepread/zh-CN/social.png">
+<meta property="og:url" content="https://shalom-lab.github.io/deepread/zh-CN/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DeepRead · 在 Zotero 里精读医学论文">
+<meta name="twitter:description" content="在 Zotero 里借助 AI 读懂科研论文，理解研究设计、追问结果、核对原文并保存阅读笔记。浮窗用于整理文献。">
+<meta name="twitter:image" content="https://shalom-lab.github.io/deepread/zh-CN/social.png">
+ <script defer src="../app.js"></script></head><body>
+ <header class="wrap"><a class="logo" href="index.html"><img src="../logo.svg" alt="">DeepRead<small>for Zotero</small></a>
+ <nav><a href="index.html#study">研究案例</a><a href="index.html#guide">使用方法</a><a href="index.html#video">观看演示</a><a href="index.html#install">开始使用</a></nav>
+ <div class="tools"><a class="repo" href="https://github.com/shalom-lab/deepread">GitHub ↗</a><a hreflang="en" href="../index.html">English</a><button type="button" class="share" aria-label="分享" title="分享"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg><span>分享</span></button></div></header><main><div class="wrap">
+ <div class="hero"><div><div class="kicker">医学文献精读　/　v0.12.31</div>
+ <h1>在 Zotero 里<br><em>用 AI 读懂论文。</em></h1>
+ <p class="intro">在 PDF 旁边问研究方法、追问统计结果，核对原文后存成笔记。需要整理文献时，再打开浮窗。</p>
+ <div class="btns"><a class="primary" href="https://github.com/shalom-lab/deepread/releases/tag/v0.12.31">下载插件 ↓</a><a href="#video">▷ 观看演示</a></div>
+ <div class="small">可配置 Gemini、OpenAI 或 DeepSeek。需自备密钥。</div></div>
+ <figure><div class="mat"><a href="reader.png"><img src="reader.png" width="2000" height="1200" style="height:auto" alt="论文原文及阅读侧栏示例回答"></a></div>
+ <figcaption><span>Fig. 01　Zotero 实机界面 · 示例回答</span><a href="https://doi.org/10.1371/journal.pone.0029744">Aiello et al., 2012 ↗</a></figcaption></figure></div>
+ <section id="study" class="study"><div><div class="kicker">01　/　PLOS ONE　·　2012</div>
+ <h2>这项流感试验按什么单位随机分组？</h2><p>摘要里，三个数字挤在同一句话里。读到第 2 页才明白，研究者按住宿单元分配干预。一个单元可以只是一层楼或一条走廊。</p>
+ <a href="article.html">读完整案例 →</a></div>
+ <div class="stats"><div class="stat"><b>1,178</b>参与者</div><div class="stat"><b>37</b>住宿单元 · 随机化单位</div><div class="stat"><b>5</b>宿舍楼</div><figcaption><a href="https://doi.org/10.1371/journal.pone.0029744">Aiello et al. · PLOS ONE 7(1), e29744 · pp. 1–2</a></figcaption></div></section>
+ <section id="guide" class="guide"><div><div class="kicker">02　/　阅读流程</div><h2>从研究设计追问到结果</h2><p>点击步骤，查看对应界面。</p>
+ <div class="steps"><button data-src="question.png" aria-pressed="true" aria-controls="shot"><span>01</span><strong>对着 PDF 直接提问<small>核对勾选的附件，问 AI 这项试验按什么单位随机分组。</small></strong></button><button data-src="answer.png" aria-pressed="false" aria-controls="shot"><span>02</span><strong>理解研究设计<small>对照第 2 页的方法部分，区分参与人数和随机化单位数。</small></strong></button><button data-src="follow.png" aria-pressed="false" aria-controls="shot"><span>03</span><strong>追问结果表<small>继续问表 4 的调整后率比，明确比较的是哪两组和哪个结局。</small></strong></button><button data-src="result.png" aria-pressed="false" aria-controls="shot"><span>04</span><strong>核对结论的边界<small>原文第 6 页，95% 置信区间包含 1。这项比较未达到统计学显著性。</small></strong></button><button data-src="note.png" aria-pressed="false" aria-controls="shot"><span>05</span><strong>保存已核实的回答<small>勾选回答，点击存为笔记。这里展示保存后的子笔记内容。</small></strong></button></div></div>
+ <figure><div class="mat"><img id="shot" src="question.png" alt="对着 PDF 直接提问"></div><figcaption id="caption" aria-live="polite">核对勾选的附件，问 AI 这项试验按什么单位随机分组。</figcaption></figure></section></div>
+ <div class="screen" id="video"><div class="wrap"><div><div class="kicker">03　/　演示视频</div><h2>从论文到笔记</h2><p>用一篇流感试验演示 AI 辅助阅读。理解研究设计，追问第 6 页的表 4，核实后存成笔记。含中文讲解和字幕。</p><a download href="demo.mp4">下载视频 ↓</a>　<a href="narration.txt">讲稿</a></div>
+ <video controls playsinline preload="metadata" poster="cover.png" src="demo.mp4"><track kind="captions" label="中文" src="captions.vtt" srclang="zh-CN"></video></div></div>
+ <section class="wrap guide"><div><div class="kicker">04　/　浮窗</div><h2>读完，再整理文献</h2><p>在文献库选中条目，打开浮窗，让 DeepRead 列出附件改名建议。核对新旧名称，只执行勾选的改动。</p><a href="organize.png">查看浮窗全图 ↗</a></div><figure><div class="mat"><img src="organize.png" alt="浮窗中的文件改名核对表"></div><figcaption>演示方案，未执行改名。</figcaption></figure></section>
+ <section id="install" class="wrap install"><div><div class="kicker">05　/　开始使用</div><h2>安装 DeepRead</h2>
+ <ol><li>从发布页下载 .xpi 文件。</li><li>打开 Zotero 插件管理器，点击齿轮，选择从文件安装。</li><li>在 DeepRead 设置里配置服务商和密钥，打开一篇 PDF。</li></ol><a class="primary" href="https://github.com/shalom-lab/deepread/releases/tag/v0.12.31">DeepRead v0.12.31 ↗</a></div>
+ <div><h3>常见问题</h3><details><summary>附件会发给谁？</summary><p>请求会发往你配置的服务。只选择允许发送的材料，尤其要留意未发表数据。</p></details><details><summary>阅读需要开启 MCP 吗？</summary><p>单篇阅读无需开启 MCP。浮窗调用外部工具与向其他应用共享工具可单独设置。</p></details><details><summary>能核实哪些兼容性？</summary><p>画面采自 Windows 上的 Zotero 10.0.8。插件声明的最低版本是 7.0。文件支持和费用取决于所选模型服务。</p></details></div></section></main><footer class="wrap"><span class="credit">论文来自 Aiello 等，PLOS ONE 7(1)，e29744（2012）。原文采用 CC BY 许可。使用独立测试库和预先编写的示例回答。 <a href="https://doi.org/10.1371/journal.pone.0029744">DOI ↗</a></span><a href="https://github.com/shalom-lab/deepread/issues">反馈问题 ↗</a></footer>
+ <dialog aria-label="分享"><button type="button" class="close" aria-label="关闭">×</button><h3>分享 DeepRead</h3><a id="shareX" target="_blank" rel="noopener noreferrer">X / Twitter ↗</a><a id="shareLinked" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><button id="copy"></button><input readonly aria-label="URL"></dialog></body></html>

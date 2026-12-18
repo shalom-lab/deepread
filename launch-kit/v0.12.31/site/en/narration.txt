@@ -1,0 +1,19 @@
+Reading a medical paper means understanding how the study was designed and what its results actually support.
+
+Open this influenza trial in Zotero. DeepRead puts an AI conversation right beside the paper.
+
+Check which files you can share with your provider. Then ask whether the researchers randomized people or housing units.
+
+Check the example answer against the first two pages. The trial randomized thirty-seven residence houses, with eleven hundred and seventy-eight participants.
+
+Follow up on Table four. For confirmed influenza, how did the combined intervention compare with the control group?
+
+The adjusted rate ratio was zero point five seven. On page six, the confidence interval includes one. This comparison was not statistically significant.
+
+Verify the details in the paper. Select the useful answers and save them together as a note under the article.
+
+Save recurring questions as presets. Pin one to send it with a single click while reading another paper.
+
+After reading, use the floating panel to organize your library. Review proposed filenames and select the changes you want.
+
+Download DeepRead from GitHub and configure a model provider. Open a paper and start with the passage you find hardest to understand.
