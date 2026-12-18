@@ -1,0 +1,79 @@
+1
+00:00:00,190 --> 00:00:05,808
+Reading a medical paper means understanding how the study was designed and what its results actually support.
+
+2
+00:00:06,190 --> 00:00:08,544
+Open this influenza trial in Zotero.
+
+3
+00:00:08,664 --> 00:00:11,892
+DeepRead puts an AI conversation right beside the paper.
+
+4
+00:00:12,273 --> 00:00:14,663
+Check which files you can share with your provider.
+
+5
+00:00:14,784 --> 00:00:18,558
+Then ask whether the researchers randomized people or housing units.
+
+6
+00:00:18,940 --> 00:00:21,949
+Check the example answer against the first two pages.
+
+7
+00:00:22,070 --> 00:00:27,506
+The trial randomized thirty-seven residence houses, with eleven hundred and seventy-eight participants.
+
+8
+00:00:27,898 --> 00:00:29,548
+Follow up on Table four.
+
+9
+00:00:29,669 --> 00:00:34,122
+For confirmed influenza, how did the combined intervention compare with the control group?
+
+10
+00:00:34,523 --> 00:00:37,727
+The adjusted rate ratio was zero point five seven.
+
+11
+00:00:37,847 --> 00:00:40,820
+On page six, the confidence interval includes one.
+
+12
+00:00:40,942 --> 00:00:43,793
+This comparison was not statistically significant.
+
+13
+00:00:44,190 --> 00:00:46,192
+Verify the details in the paper.
+
+14
+00:00:46,312 --> 00:00:50,147
+Select the useful answers and save them together as a note under the article.
+
+15
+00:00:50,523 --> 00:00:52,744
+Save recurring questions as presets.
+
+16
+00:00:52,864 --> 00:00:56,104
+Pin one to send it with a single click while reading another paper.
+
+17
+00:00:56,482 --> 00:00:59,867
+After reading, use the floating panel to organize your library.
+
+18
+00:00:59,987 --> 00:01:02,960
+Review proposed filenames and select the changes you want.
+
+19
+00:01:03,357 --> 00:01:06,924
+Download DeepRead from GitHub and configure a model provider.
+
+20
+00:01:07,045 --> 00:01:10,782
+Open a paper and start with the passage you find hardest to understand.

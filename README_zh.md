@@ -1,61 +1,39 @@
-<p align="center">
-  <img src="images/logo.svg" width="160" alt="DeepRead Logo" />
-</p>
+<p align="center"><img src="images/logo.svg" width="72" alt="DeepRead" /></p>
 
-<h1 align="center">DeepRead for Zotero 7</h1>
+# DeepRead for Zotero
 
-<p align="center">
-  <i>基于 Gemini 的 Zotero 7 AI 辅助阅读与深层学术对话插件。</i>
-</p>
+[English](README.md) · [简体中文](README_zh.md) · [官网](https://shalom-lab.github.io/deepread/zh-CN/) · [下载插件](https://github.com/shalom-lab/deepread/releases/latest) · [实操案例](launch-kit/v0.12.31/site/zh-CN/article.md) · [视频演示](https://shalom-lab.github.io/deepread/zh-CN/#video)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Zotero-7.0+-blue.svg?style=flat-square&logo=zotero&logoColor=white" alt="Zotero 7" />
-  <img src="https://img.shields.io/badge/AI-Gemini%202.5-purple.svg?style=flat-square" alt="Gemini AI" />
-  <img src="https://img.shields.io/github/v/release/shalom-lab/deepread?style=flat-square&color=success" alt="Release" />
-  <img src="https://img.shields.io/github/license/shalom-lab/deepread?style=flat-square&color=orange" alt="License" />
-</p>
+**在 Zotero 里用 AI 读懂科研论文。** 打开一篇 PDF，在阅读侧栏提问、追问研究方法和结果，核对原文后把回答存成笔记。整理文献时，打开浮窗核对批量修改建议。
 
-<p align="center">
-  <b><a href="README.md">English</a> | <a href="README_zh.md">简体中文</a></b>
-</p>
+![在 Zotero 阅读侧栏核对一项流感试验的研究设计](launch-kit/v0.12.31/site/zh-CN/reader.png)
 
----
+图示来自 Windows 上的 Zotero 10.0.8 和 DeepRead v0.12.31。论文为 [Aiello 等，PLOS ONE，2012](https://doi.org/10.1371/journal.pone.0029744)（CC BY），回答为根据原文编写的演示内容。
 
-<p align="center">
-  <b>如果觉得有用，欢迎前往 <a href="https://github.com/shalom-lab/deepread">shalom-lab/deepread</a> 给我一个 Star 🌟，你的支持是我最大的动力！</b>
-</p>
+## 从一张结果表开始
 
----
+1. 打开论文，核对标题和要发送的附件。在阅读侧栏问「这项试验按个人还是按住宿单元随机分组？请给出页码。」
+2. 接着问「表 4 的调整后率比 0.57 怎么解释？请结合置信区间说明。」对照 PDF 第 6 页核实。
+3. 勾选核实过的回答，点击「存为笔记」。常问的问题可以存为预设。星标设默认，图钉添加快捷标签。点标签会直接发送。
 
-**DeepRead** 是一款专为 Zotero 7 打造的深度学术辅助工具。它无缝集成在 Zotero 的右侧详情面板（Item Pane）中，利用强大的 Gemini 多模态长上下文能力，为你提供从"一键摘要"到"深度对话"的全流程 AI 阅读体验。
+## 功能概览
 
-## ✨ 核心特性
-
-- 🚀 **深层集成**：原生 Zotero 7 插件架构，无需切换窗口，边读边聊。
-- 🌐 **全方位国际化**：完整支持中英双语，随系统语言自动切换。
-- 👁️‍🗨️ **全格式附件感知**：支持投喂母文献下所有的 **PDF、Word (.doc/.docx)** 附件，利用 Gemini 的原生多模态或超长上下文能力直接分析文档原始内容。
-- 💬 **长文本对话**：支持基于 Gemini 1.5/2.5 Pro 的超长上下文，支持对整本著作、长篇综述进行连贯的追问与探讨。
-- 📋 **消息交互与右键菜单** *(v0.6.0)*：支持单条消息折叠/展开，新增右键菜单，可快速进行单条“存为笔记”、“存为预设”或“删除”操作。
-- 🛠️ **预设管理系统**：内置常用学术指令，支持用户自由扩展和管理 Prompt 库，新增“设为默认”功能。
+- **阅读侧栏**　支持中英文界面和按文献保存的对话。支持 PDF 和 Word 附件，实际文件能力取决于服务商与模型。
+- **浮窗整理**　选中文献后在浮窗提出整理要求。检查附件改名等变更，只执行你勾选的项目。输入 `/tools` 可查看当前工具。
+- **附件复制**　在文献列表右键选择 DeepRead → 复制附件文件。混选会跳过无本地文件的条目。批量复制目前支持 Windows。
+- **双语预设**　单篇阅读与浮窗各有自己的预设、默认项和固定顺序。
 - 📝 **智能笔记归档**：保存笔记时采用带时间戳的标题；正文为 **HTML 富文本 + 可折叠 Markdown 原文**（便于阅读与以后提取）。
 - 🎨 **配套笔记美化**：推荐配合 Zotero 官方 `extensions.zotero.note.css`，样式见下方「配套笔记 CSS」。
-- 🗂️ **条目整理 Agent** *(v0.11)*：多选文献后用「DeepRead 条目整理」；**标题只认 PubMed/Crossref**，先出把握度日志，OK 后再改名附件为 `Manuscript_` / `AppendixN_`。
+- **整理核对**　[查看浮窗示例](launch-kit/v0.12.31/site/zh-CN/organize.png)。示例方案演示改名审核，未实际执行。
 - 📖 **PDF 阅读器上下文感知** *(v0.4.0)*：当 Zotero 内置阅读器中打开了某个 PDF，DeepRead 会**自动切换对话上下文**到该 PDF，无论侧边栏选中的是什么条目。标题栏会显示绿色 `📖 阅读器` 标记作为确认。
 - 📋 **一键复制消息** *(v0.4.0)*：每条对话消息右上角都有 📋 复制图标，点击即可将内容写入剪贴板，并弹出中英双语成功提示。
 
 ## 🛠️ 快速开始
 
-### 1. 安装插件
-1. 从 [GitHub Releases](https://github.com/shalom-lab/deepread/releases) 下载最新的 `.xpi` 文件。
-2. 在 Zotero 菜单中选择 `工具` -> `插件`。
-3. 点击右上角齿轮图标，选择 `Install Add-on From File...` 并选中下载的文件。
-4. 重启 Zotero。
-
-### 2. 配置 AI 引擎
-1. 访问 [Google AI Studio](https://aistudio.google.com/) 获取你的 **Gemini API Key**。
-2. 在 Zotero 菜单中选择 `编辑` -> `设置` (macOS 下为 `Zotero` -> `Settings`)。
-3. 切换到 **DeepRead** 配置分栏。
-4. 填入 API Key 并选择你偏好的模型（推荐 `gemini-2.5-flash` 或 `gemini-2.0-flash`）。
+1. 从 [GitHub Releases](https://github.com/shalom-lab/deepread/releases) 下载最新的 `.xpi` 插件文件。
+2. 打开 Zotero 的「工具 → 插件」，点击齿轮，选择从文件安装。按提示重启。
+3. 在 Zotero 设置的 DeepRead 页面配置 Gemini、OpenAI 或 DeepSeek 的 API Key，并选择模型。Gemini 密钥可从 [Google AI Studio](https://aistudio.google.com/) 获取。
+4. 阅读单篇论文无需启用 MCP。插件清单声明最低版本为 Zotero 7.0。实测环境见上方图注。
 
 ## 📖 使用指南
 
@@ -244,10 +222,9 @@ DeepRead 负责把对话存成好看的 HTML；Zotero 笔记编辑器的观感�
 
 > 也可只打开 [`extras/deepread-note.css`](extras/deepread-note.css) 复制，避免 README 里漏行。旧笔记若仍是纯文本 `<pre>`，需重新「存为笔记」才会是新版 HTML。
 
-### AI 对话记忆与原理说明
-- **传入的上下文（文件内容）**：每次发起对话时，DeepRead 会根据你在“全选/勾选框”中选中的附件（默认是当前正在阅读的 PDF，或该条目下的所有附件），将其完整内容发送给 Gemini，让它“看着原文件”进行回答。
-- **对话历史记忆（连贯追问）**：在同一篇文献的对话面板中，**AI 会记得完整的上下文和历史对话！** 你可以在此基础上进行连贯的追问。例如，你可以先执行「深度阅读」预设，然后再追问“文中关于第二段提到的试验方法能再详细解释下吗”。
-- **持久化记录**：你的对话记录将**永久保存在本地**。就算你关掉了 Zotero 甚至重启电脑，下次点击同一篇文献，你依然可以看到从前的对话，还能接着之前的历史继续提问。
+### 对话与上下文
+
+可在同一篇论文里连续追问。发送前检查服务商、模型和附件，实际可用上下文受模型限制。再次打开文献时可以接着查看本地保存的记录。
 
 ### 浮窗工具与外接 MCP
 
@@ -285,9 +262,7 @@ DeepRead 负责把对话存成好看的 HTML；Zotero 笔记编辑器的观感�
 
 ## 🔐 数据与隐私
 
-DeepRead 极其重视你的学术数据隐私：
-- **Zero Cloud**：插件本身不设任何后端服务器，你的对话记录存储在本地。
-- **数据 ID 映射**：记录通过 Zotero 内部数据库的 `itemID`（主键）进行本地关联，确保即便文献更名或移动文件夹，对话历史依然精准匹配。
+对话和预设保存在本机 `deepread.sqlite`。模型服务会收到问题、相关上下文及勾选的附件。启用外部工具后，工具调用还可能向相应服务发送参数。请先核实文献授权、机构要求和服务商的数据政策，尤其是涉及未发表材料或敏感信息时。
 
 ## ⚙️ 技术实现细节
 
@@ -493,7 +468,7 @@ return "未发现符合条件的孤立记录。";
 
 ## 📜 许可证
 
-本项目基于 [MIT License](LICENSE) 开源。
+项目在 [package.json](package.json) 中声明采用 MIT 许可。
 
 ---
 <p align="center">Made with ❤️ for Academic Research</p>

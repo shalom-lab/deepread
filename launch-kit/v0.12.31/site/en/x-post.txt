@@ -1,0 +1,5 @@
+What does 0.57 in Table 4 actually mean?
+
+Use AI beside the PDF in Zotero. Ask DeepRead about the study design, follow up on the results and save a checked note. Use the floating panel to organize your library.
+
+https://github.com/shalom-lab/deepread/releases/tag/v0.12.31

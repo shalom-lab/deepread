@@ -1,42 +1,27 @@
-<p align="center">
-  <img src="images/logo.svg" width="160" alt="DeepRead Logo" />
-</p>
+<p align="center"><img src="images/logo.svg" width="72" alt="DeepRead" /></p>
 
-<h1 align="center">DeepRead for Zotero 7</h1>
+# DeepRead for Zotero
 
-<p align="center">
-  <i>A powerful AI-driven research assistant for your Zotero workflow.</i>
-</p>
+[English](README.md) · [简体中文](README_zh.md) · [Website](https://shalom-lab.github.io/deepread/) · [Download XPI](https://github.com/shalom-lab/deepread/releases/latest) · [Read the case study](launch-kit/v0.12.31/site/en/article.md) · [Watch the demo](https://shalom-lab.github.io/deepread/#video)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Zotero-7.0+-blue.svg?style=flat-square&logo=zotero&logoColor=white" alt="Zotero 7" />
-  <img src="https://img.shields.io/badge/AI-Gemini%202.5-purple.svg?style=flat-square" alt="Gemini AI" />
-  <img src="https://img.shields.io/github/v/release/shalom-lab/deepread?style=flat-square&color=success" alt="Release" />
-  <img src="https://img.shields.io/github/license/shalom-lab/deepread?style=flat-square&color=orange" alt="License" />
-</p>
+**Use AI to understand research papers in Zotero.** Ask questions beside a PDF, follow up on methods and results, and save verified answers as notes. Use the floating panel to review proposed changes to your library.
 
-<p align="center">
-  <b><a href="README.md">English</a> | <a href="README_zh.md">简体中文</a></b>
-</p>
+![Checking a trial design in the Zotero reading panel](launch-kit/v0.12.31/site/en/reader.png)
 
----
+Captured with DeepRead v0.12.31 in Zotero 10.0.8 on Windows. The paper is [Aiello et al., PLOS ONE, 2012](https://doi.org/10.1371/journal.pone.0029744) (CC BY). The response was prepared from the article for this demonstration.
 
-<p align="center">
-  <b>If you find this plugin useful, please give it a Star on <a href="https://github.com/shalom-lab/deepread">GitHub</a> 🌟. <br/> Your support is my greatest motivation!</b>
-</p>
+## Start with a results table
 
----
+1. Open a paper and check the selected files. Ask whether the trial randomized people or residence houses and request a page reference.
+2. Ask how to interpret the adjusted rate ratio of 0.57 in Table 4. Check the confidence interval on page six.
+3. Select the verified answers and choose **Save to Note**. Save recurring questions as presets. The star sets a default, while the pin adds a shortcut that sends immediately.
 
-**DeepRead** is a powerful AI-driven research assistant extension for Zotero 7. Integrated seamlessly into the right-hand Detail Panel (Item Pane), it leverages Gemini's multimodal capabilities to provide a complete workflow from "One-click Summaries" to "Deep Conversations."
+## Features
 
-## ✨ Key Features
-
-- 🚀 **Deep Integration**: Native Zotero 7 plugin architecture. Read and chat without switching windows.
-- 🌐 **Multilingual Support**: Fully supports **English and Chinese** out of the box, matching your Zotero system language automatically.
-- 👁️‍🗨️ **All-Format Attachment Awareness**: Supports all **PDF and Word (.doc/.docx)** attachments. Analyzes content using Gemini's native multimodal or long-context capabilities.
-- 💬 **Long-Context Chat**: Massive context window based on Gemini 1.5/2.5 Pro. Ideal for discussing entire books or lengthy reviews.
-- 📋 **Message Interaction & Context Menu** *(v0.6.0)*: Supports collapsible messages to save space. Added right-click menu for quick "Save as Note," "Save as Preset," or "Delete" actions for individual messages.
-- 🛠️ **Power Preset System**: Built-in academic commands. Manage and extend your Prompt library with a "Set as Default" option.
+- **Reading panel.** Chinese and English interfaces with conversations grouped by paper. PDF and Word support depends on your provider and model.
+- **Floating panel.** Select records and request changes such as attachment renames. Review the proposal and apply the rows you choose. Type `/tools` to see available tools.
+- **Copy attachments.** Right-click a selection and choose DeepRead → Copy Attachment Files. Entries without local files are skipped. Multi-file copying currently requires Windows.
+- **Presets.** Reading and floating chat have separate presets, defaults and pin order.
 - 📝 **Smart Note Archive**: Timestamped titles, plus **rich HTML + collapsible Markdown source** for reading and later extraction.
 - 🎨 **Companion Note Styling**: Pair with Zotero’s official `extensions.zotero.note.css` — see **Companion Note CSS** below.
 - **Floating Zotero tools** (v0.12). Type `/tools` in the floating chat to see enabled tools for library search, organization, tags, collections, notes, citations, PDF reading, annotations, import/export, sync and statistics. The default installation provides 30 chat tools. Ask “Is Better BibTeX installed and active?” or “Can I edit attachments in this library?” to query the environment with `deepread_zotero_info`. Review the proposed changes and choose the rows to apply. You can inspect and test each tool under Zotero Settings → DeepRead.
@@ -47,17 +32,10 @@
 
 ## 🛠️ Quick Start
 
-### 1. Installation
-1. Download the latest `.xpi` file from [GitHub Releases](https://github.com/shalom-lab/deepread/releases).
-2. In Zotero, go to `Tools` -> `Add-ons`.
-3. Click the gear icon in the top right, select `Install Add-on From File...`, and choose the downloaded file.
-4. Restart Zotero.
-
-### 2. Configure AI Engine
-1. Visit [Google AI Studio](https://aistudio.google.com/) to get your **Gemini API Key**.
-2. Go to `Edit` -> `Settings` (or `Zotero` -> `Settings` on macOS).
-3. Switch to the **DeepRead** configuration tab.
-4. Enter your API Key and select your preferred model (e.g., `gemini-2.5-flash` or `gemini-2.0-flash`).
+1. Download the latest `.xpi` from [GitHub Releases](https://github.com/shalom-lab/deepread/releases).
+2. Open Zotero’s plugin manager under Tools. Use the gear menu to install from file. Restart if prompted.
+3. In Zotero settings, open DeepRead and configure an API key for Gemini, OpenAI or DeepSeek. Select your model. For Gemini, see [Google AI Studio](https://aistudio.google.com/).
+4. Reading a paper works without MCP. The manifest declares a minimum Zotero version of 7.0. See the screenshot caption for the tested environment.
 
 ## 📖 Usage Guide
 
@@ -257,18 +235,13 @@ Full stylesheet (same as the repo file — copy freely):
 
 > Prefer copying from [`extras/deepread-note.css`](extras/deepread-note.css) to avoid missing lines. Older notes saved as plain `<pre>` need a fresh **Save to Note** to get the new HTML layout.
 
-### AI Context & Memory
-- **What is Sent**: For every chat or preset execution, DeepRead automatically passes the selected document attachments (via the tickboxes, defaulting to the open PDF) directly to the Gemini API, ensuring answers are grounded in the full document content.
-- **Conversational Memory**: **The AI remembers your entire conversation history** in the chat panel! You can easily ask follow-up questions. For instance, after running the "Summary" preset, you can simply type *"Can you explain the methodology in section 2 in more detail?"*
-- **Persistent Chat History**: Your chats are saved **locally and permanently**. Even if you close Zotero or restart your computer, opening the same paper later will reload your previous chat, allowing you to seamlessly continue exactly where you left off.
+### Conversation history
+
+Ask follow-up questions about the same paper. Check the provider, model and selected attachments before sending. Context limits depend on the model. Reopening an item restores its saved conversation.
 
 ## 🔐 Data & Privacy
 
-DeepRead prioritizes your data privacy:
-- **Zero Cloud**: There is no third-party backend server. Your conversations stay on your machine.
-- **Local Database Linking**: Records are mapped locally using the `itemID` (Primary Key) from the internal Zotero SQLite database (`zotero.sqlite`), ensuring persistence even if files are renamed.
-
----
+DeepRead stores chats and presets locally in `deepread.sqlite`. Your configured model provider receives questions, relevant context and selected files. External tools can also send arguments to their services. Check file permissions, institutional requirements and provider policies before sending sensitive or unpublished material.
 
 ## 💻 Developer API: Headless Automation Mode
 
@@ -421,7 +394,7 @@ If you find a bug or have a suggestion, feel free to open an [Issue](https://git
 
 ## 📜 License
 
-This project is licensed under the [MIT License](LICENSE).
+The project declares the MIT license in [package.json](package.json).
 
 ---
 <p align="center">Made with ❤️ for Academic Research</p>

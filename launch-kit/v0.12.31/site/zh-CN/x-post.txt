@@ -1,0 +1,5 @@
+读论文时，AI 能帮你看懂表 4 里的 0.57 吗？
+
+用 DeepRead 在 Zotero 里边读边问，先理清研究设计，再追问结果。回到原文核实，存成笔记。读完一批，再用浮窗整理文献。
+
+https://github.com/shalom-lab/deepread/releases/tag/v0.12.31

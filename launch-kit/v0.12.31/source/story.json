@@ -1,0 +1,72 @@
+[
+  [
+    "reader",
+    "用 AI 读懂论文",
+    "Read papers with AI",
+    "读医学论文，最花时间的往往是弄懂研究怎么做，结果又能说明什么。",
+    "Reading a medical paper means understanding how the study was designed and what its results actually support."
+  ],
+  [
+    "start",
+    "在原文旁提问",
+    "Ask beside the PDF",
+    "在 Zotero 打开这篇流感试验。右侧的 DeepRead 阅读栏可以对照论文，直接向人工智能提问。",
+    "Open this influenza trial in Zotero. DeepRead puts an AI conversation right beside the paper."
+  ],
+  [
+    "question",
+    "读懂研究设计",
+    "Understand the design",
+    "确认勾选的文件可以发给模型服务，再问，研究是按人，还是按住宿单元随机分组的？",
+    "Check which files you can share with your provider. Then ask whether the researchers randomized people or housing units."
+  ],
+  [
+    "answer",
+    "核对方法部分",
+    "Check the methods",
+    "示例回答区分了两个数字。回看原文前两页，研究按三十七个住宿单元分组，共有一千一百七十八名参与者。",
+    "Check the example answer against the first two pages. The trial randomized thirty-seven residence houses, with eleven hundred and seventy-eight participants."
+  ],
+  [
+    "follow",
+    "接着问结果",
+    "Follow up on the results",
+    "接下来追问表四。对实验室确诊流感，口罩联合手卫生组与对照组相比，结果怎么解读？",
+    "Follow up on Table four. For confirmed influenza, how did the combined intervention compare with the control group?"
+  ],
+  [
+    "result",
+    "理解统计结果",
+    "Read the interval",
+    "调整后的率比是零点五七。看原文第六页，百分之九十五置信区间包含一，这项比较没有达到统计学显著性。",
+    "The adjusted rate ratio was zero point five seven. On page six, the confidence interval includes one. This comparison was not statistically significant."
+  ],
+  [
+    "note",
+    "保存阅读笔记",
+    "Save a reading note",
+    "对照原文核实后，勾选有用的回答，存为笔记。研究方法和结果就留在这篇文献下面。",
+    "Verify the details in the paper. Select the useful answers and save them together as a note under the article."
+  ],
+  [
+    "pin",
+    "复用常用问题",
+    "Keep a useful question",
+    "常问的问题可以存成预设。点图钉固定之后，下次阅读时，点击标签就能直接提问。",
+    "Save recurring questions as presets. Pin one to send it with a single click while reading another paper."
+  ],
+  [
+    "organize",
+    "浮窗整理文献",
+    "Organize your library",
+    "读完论文，打开浮窗整理文献。比如给附件改名，先核对建议，再勾选需要执行的改动。",
+    "After reading, use the floating panel to organize your library. Review proposed filenames and select the changes you want."
+  ],
+  [
+    "reader",
+    "让 AI 陪你读论文",
+    "Read with DeepRead",
+    "在 GitHub 下载 DeepRead，配置模型服务。打开一篇论文，从你最想弄懂的一段开始。",
+    "Download DeepRead from GitHub and configure a model provider. Open a paper and start with the passage you find hardest to understand."
+  ]
+]
