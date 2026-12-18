@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reading a medical paper with AI in Zotero, from study design to Table 4</title><meta name="description" content="Use AI to understand research papers in Zotero. Ask about methods and results, verify the source and save notes. Organize references in the floating panel."><link rel="canonical" href="https://shalom-lab.github.io/deepread/en/article.html"><link rel="icon" href="../logo.svg"><link rel="stylesheet" href="../style.css">
+ <meta property="og:title" content="Reading a medical paper with AI in Zotero, from study design to Table 4">
+<meta property="og:description" content="Use AI to understand research papers in Zotero. Ask about methods and results, verify the source and save notes. Organize references in the floating panel.">
+<meta property="og:image" content="https://shalom-lab.github.io/deepread/en/social.png">
+<meta property="og:url" content="https://shalom-lab.github.io/deepread/en/article.html">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reading a medical paper with AI in Zotero, from study design to Table 4">
+<meta name="twitter:description" content="Use AI to understand research papers in Zotero. Ask about methods and results, verify the source and save notes. Organize references in the floating panel.">
+<meta name="twitter:image" content="https://shalom-lab.github.io/deepread/en/social.png">
+ <script defer src="../app.js"></script></head><body>
+ <header class="wrap"><a class="logo" href="../index.html"><img src="../logo.svg" alt="">DeepRead<small>for Zotero</small></a>
+ <nav><a href="../index.html#study">Case study</a><a href="../index.html#guide">Workflow</a><a href="../index.html#video">Watch demo</a><a href="../index.html#install">Get started</a></nav>
+ <div class="tools"><a class="repo" href="https://github.com/shalom-lab/deepread">GitHub ↗</a><a hreflang="zh-CN" href="../zh-CN/article.html">中文</a><button type="button" class="share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg><span>Share</span></button></div></header><article><a href="../index.html">← DeepRead</a><br><br><h1>Reading a medical paper with AI in Zotero, from study design to Table 4</h1>
+<p>The abstract says the study was cluster randomized. Who exactly was randomized? A results table gives a rate ratio below one. How much confidence should you place in that estimate?</p>
+<p>DeepRead puts an AI conversation beside the PDF in Zotero. You can ask about the design, follow up on a result, and keep the answers you check as a note under the paper. We’ll use <a href="https://doi.org/10.1371/journal.pone.0029744">an influenza trial by Aiello and colleagues in PLOS ONE</a> to work through both questions.</p>
+<p><img src="reader.png" alt="The published paper next to the DeepRead conversation in Zotero"></p>
+<p><em>Figure 1. Captured in Zotero. The example answers were prepared from the published paper to demonstrate the interface. No live model was used.</em></p>
+<h2>Start with the study design</h2>
+<p>Open the PDF and check the title and attachment in the reading panel. A Zotero record may have several files. The ones you select go to your configured provider when you send a request. Only attach material you have permission to share.</p>
+<p>The abstract gives three counts in one sentence. To find out what belongs in the methods column of an evidence table, ask a focused question.</p>
+<blockquote>
+<p>What was the unit of randomization? Distinguish the participant count from the number of units randomized. Cite the pages.</p>
+</blockquote>
+<p><img src="question.png" alt="A question about the methods typed directly into the reading panel"></p>
+<p><em>Figure 2. Ask in your own words. You can start without creating a preset.</em></p>
+<p>Check the answer against the paragraph headed <em>Randomization and intervention</em> on page two. The authors explain that a residence house could be a floor, a wing, or a corridor whose occupants shared facilities. With that definition in hand, the three counts fall into place.</p>
+<table>
+<thead>
+<tr>
+<th>What the count describes</th>
+<th>Entry for this trial</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Participants</td>
+<td>1,178 young adults</td>
+</tr>
+<tr>
+<td>Units randomized</td>
+<td>37 residence houses</td>
+</tr>
+<tr>
+<td>Buildings</td>
+<td>5 residence halls</td>
+</tr>
+</tbody></table>
+<p>This distinction changes what you put on a journal club slide. There were 1,178 participants, but assignment took place at the level of the 37 houses.</p>
+<h2>Follow up on a result in Table 4</h2>
+<p>Keep the conversation open and ask a second question. Name the intervention, comparator and outcome. This matters because the paper reports both influenza-like illness and laboratory-confirmed influenza.</p>
+<blockquote>
+<p>In Table 4, how should I interpret the adjusted rate ratio for confirmed influenza, masks plus hand hygiene versus control?</p>
+</blockquote>
+<p><img src="result.png" alt="The example answer includes a point estimate and its confidence interval"></p>
+<p><em>Figure 3. Check the adjusted model in Table 4 on page six of the PDF.</em></p>
+<p>The adjusted rate ratio for this comparison was <strong>0.57, with a 95% confidence interval of 0.26–1.24</strong>. The point estimate is below one, but the interval includes one. This comparison did not reach statistical significance. Reporting a proven 43% reduction would overstate what this estimate tells us.</p>
+<p>That is a useful place to pause an AI conversation. Ask which row supports the interpretation, then read the column headings and footnotes yourself.</p>
+<h2>Keep the evidence with the paper</h2>
+<p>Select the two answers you checked and choose <strong>Save to Note</strong>. DeepRead creates a child note under the article. Open it in Zotero and add your own interpretation. For example, put the unit of assignment on the methods slide and report the interval alongside the estimate on the results slide.</p>
+<p><img src="note.png" alt="Preview of a saved note containing both answers"></p>
+<p><em>Figure 4. A preview of the saved child note, with page references for the design and the result.</em></p>
+<p>If you find yourself repeating a question, save it as a preset. Pin it to place a shortcut above the input. Click the shortcut to send it immediately, or use <strong>Fill</strong> to edit the question first.</p>
+<h2>Use the floating panel for library work</h2>
+<p>After reading, switch to the floating panel to organize your references. Select the records you want to work on and request a filename proposal. Review the current and proposed names, then select only the changes you want applied.</p>
+<p><img src="organize.png" alt="A proposed attachment rename in the floating panel"></p>
+<p><em>Figure 5. A sample review in the floating panel. No file was renamed in this demonstration.</em></p>
+<p><a href="https://github.com/shalom-lab/deepread/releases/tag/v0.12.31">Download DeepRead v0.12.31</a>, install the XPI from Zotero’s plugin manager, and configure Gemini, OpenAI or DeepSeek in DeepRead settings. File support and charges vary by provider and model. To start, choose one result you find hard to interpret and ask what the numbers in that row mean.</p>
+<hr>
+<p><strong>Source</strong>　<a href="https://doi.org/10.1371/journal.pone.0029744">Aiello AE, Perez V, Coulborn RM, Davis BM, Uddin M, Monto AS. PLOS ONE. 2012, 7(1), e29744.</a> Article licensed under CC BY. The screenshots display the paper in Zotero. The table and commentary are adapted for this reading example, which offers no medical advice.</p>
+<a class="primary" href="../index.html#video">Watch demo →</a></article><footer class="wrap"><span class="credit">Article by Aiello et al., PLOS ONE 7(1), e29744 (2012), CC BY. Captured in an isolated library with a prepared sample response. <a href="https://doi.org/10.1371/journal.pone.0029744">DOI ↗</a></span><a href="https://github.com/shalom-lab/deepread/issues">Report an issue ↗</a></footer>
+ <dialog aria-label="Share"><button type="button" class="close" aria-label="Close">×</button><h3>Share DeepRead</h3><a id="shareX" target="_blank" rel="noopener noreferrer">X / Twitter ↗</a><a id="shareLinked" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><button id="copy"></button><input readonly aria-label="URL"></dialog></body></html>
