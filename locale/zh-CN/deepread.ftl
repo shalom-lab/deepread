@@ -66,4 +66,4 @@ deepread-pref-tools-test = 测试所选工具
 deepread-pref-tools-refresh = 刷新清单
 deepread-pref-sync-reading-note =
     .label = 自动将单条目辅助阅读对话同步为子笔记
-deepread-pref-sync-reading-note-help = 对话变动时更新同一篇笔记，删除消息也会同步。要单独保留某些消息，可使用“存为笔记”。
+deepread-pref-sync-reading-note-help = 开启后，新增和删除消息都会更新同一篇子笔记。换设备后，打开文献即可从已同步的自动笔记恢复对话。手动保存的笔记保持独立。

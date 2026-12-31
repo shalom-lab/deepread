@@ -56,6 +56,9 @@ test("environment questions offer the native info tool including questions about
 test("standalone writing exposes zero schemas despite an active PDF, selections and tool keywords in supplied text", () => {
 	for (const prompt of [
 		"你好",
+		"你啥大模型",
+		"你用的是什么模型？",
+		"What model are you using?",
 		"请润色下面这句话：这个附件的标签有错，需要分类。",
 		"Translate this sentence into Chinese: The reader opened a PDF and added a note.",
 		"请润色这句话：“打开笔记，然后添加标签。”",
@@ -66,6 +69,7 @@ test("standalone writing exposes zero schemas despite an active PDF, selections 
 		assert.deepEqual(router.select([...native, external], msg), [], prompt);
 	}
 	const fromReader = user("翻译当前 PDF 里选中的文字", snapshot);
+	assert.equal(router.isTextOnly(user("你是什么模型？帮我整理选中文献", snapshot)), false);
 	assert.equal(router.isTextOnly(fromReader), false);
 	assert.ok(router.select(native, fromReader).some(t => t.name === "deepread_reader_context"));
 });

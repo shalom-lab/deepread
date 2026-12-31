@@ -239,6 +239,12 @@ Full stylesheet (same as the repo file — copy freely):
 
 Ask follow-up questions about the same paper. Check the provider, model and selected attachments before sending. Context limits depend on the model. Reopening an item restores its saved conversation.
 
+**Continue on another computer.** Enable automatic reading notes on the first computer. Once Zotero syncs the child note tagged `DeepRead/AutoSync`, open the same item or PDF on the second computer. DeepRead restores the conversation and includes it in follow-up questions. Enable automatic reading notes there too to write new replies back to the note.
+
+DeepRead appends missing messages when the note extends the local chat. If the histories diverge, it keeps them separate. It skips explicitly cleared chats, manual snapshots and floating conversations. Older notes lack model names, so only the questions and answers are restored.
+
+You can switch papers or PDF tabs while waiting for a reply. Hover over the background count in the reading panel to see which papers are still active. Return to the original paper to see the elapsed time or the reply. If the request fails, select **Retry** to send the same question again.
+
 ## 🔐 Data & Privacy
 
 DeepRead stores chats and presets locally in `deepread.sqlite`. Your configured model provider receives questions, relevant context and selected files. External tools can also send arguments to their services. Check file permissions, institutional requirements and provider policies before sending sensitive or unpublished material.

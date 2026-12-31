@@ -10,8 +10,10 @@ DeepRead = {
 	initialized: false,
 	provider: null,
 	chatHistory: new Map(),
-	_sendingItems: new Set(),
+	_sendingItems: new Map(),
+	_replyErrors: new WeakMap(),
 	_readingNoteWrites: new Map(),
+	_readingNoteBases: new WeakMap(),
 	ToolRegistry: Object.create(null),
 	// Built-in scripts register their descriptors before Store.open() syncs the catalog.
 	registerTool(tool) {
@@ -260,10 +262,13 @@ DeepRead = {
 		return topItem ? String(topItem.id) : String(item.id);
 	},
 
-	_escapeHTML(str) {
+	_xmlText(str) {
 		if (!str) return "";
-		return String(str)
-			.replace(/[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "")
+		return String(str).replace(/[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "");
+	},
+
+	_escapeHTML(str) {
+		return this._xmlText(str)
 			.replace(/&/g, "&amp;")
 			.replace(/</g, "&lt;")
 			.replace(/>/g, "&gt;")
@@ -285,8 +290,9 @@ DeepRead = {
 	 * 组装 Zotero 富文本笔记：HTML 排版 + 可折叠 Markdown 原文（便于复制/以后提取）
 	 * 说明：Zotero 笔记会剥离 JS，无法做真正的一键复制或 HTML/MD 动态切换。
 	 */
-	_buildDeepReadNoteHTML({ noteTitle, itemTitle, markdown, footer }) {
+	_buildDeepReadNoteHTML({ noteTitle, itemTitle, markdown, footer, turns }) {
 		const md = String(markdown || "");
+		const index = turns ? ' data-deepread-turns="' + this._escapeHTML(JSON.stringify(turns)) + '"' : "";
 		const htmlBody = this._markdownToHTML(md);
 		const escapedMd = this._escapeHTML(md);
 		const hint = this._escapeHTML(this.getString("note-md-hint"));
@@ -301,7 +307,7 @@ DeepRead = {
 			`<hr/>` +
 			`<details class="deepread-note-md" data-deepread="md">` +
 			`<summary><strong>${summary}</strong></summary>` +
-			`<pre class="deepread-md-source" data-deepread-md="1" style="white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;">${escapedMd}</pre>` +
+			`<pre class="deepread-md-source" data-deepread-md="1"${index} style="white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;">${escapedMd}</pre>` +
 			`</details>` +
 			(footer ? `<p><em>${this._escapeHTML(footer)}</em></p>` : "") +
 			`</div>`
@@ -709,6 +715,36 @@ DeepRead = {
 			.deepread-msg-wrapper.deepread-msg-user .deepread-msg-header {
 				background: rgba(245, 124, 0, 0.06);
 			}
+			.deepread-reply-status {
+				display: flex;
+				align-items: center;
+				gap: 7px;
+				padding: 6px 8px;
+				font-size: 12px;
+				line-height: 1.5;
+				border-radius: 4px;
+				color: #245f93;
+				background: #f0f6fc;
+			}
+			.deepread-reply-status.deepread-chat-error {
+				color: #a43a2a;
+				background: #fff4f0;
+			}
+			.deepread-reply-status.deepread-loading-indicator-cls::before {
+				content: "";
+				width: 10px;
+				height: 10px;
+				flex: none;
+				border: 2px solid #bed8f0;
+				border-top-color: currentColor;
+				border-radius: 50%;
+			}
+			@media (prefers-reduced-motion: no-preference) {
+				.deepread-reply-status.deepread-loading-indicator-cls::before {
+					animation: deepread-spin 1s linear infinite;
+				}
+			}
+			@keyframes deepread-spin { to { transform: rotate(360deg); } }
 
 			.deepread-msg-content {
 				color: #222;
@@ -976,14 +1012,103 @@ DeepRead = {
 		chatDiv.querySelectorAll(".deepread-resend-btn").forEach(el => el.remove());
 	},
 
-	_itemChatTargets(itemID, source = this._currentChatDiv) {
+	_itemChatTargets(itemID, source) {
 		const targets = new Set();
 		if (source?.getAttribute("data-top-item-id") === String(itemID)) targets.add(source);
-		for (const win of Zotero.getMainWindows()) {
-			const panes = win.document.querySelectorAll(`#deepread-chat-container[data-top-item-id="${itemID}"]`);
+		const windows = new Set(Zotero.getMainWindows());
+		for (const reader of Zotero.Reader?._readers || []) {
+			if (reader._window && !reader._window.closed) windows.add(reader._window);
+		}
+		const selector = itemID == null ? "#deepread-chat-container" : `#deepread-chat-container[data-top-item-id="${itemID}"]`;
+		for (const win of windows) {
+			const panes = win.document.querySelectorAll(selector);
 			for (const pane of panes) targets.add(pane);
 		}
 		return targets;
+	},
+
+	_syncReadingChats(itemID) {
+		for (const chat of this._itemChatTargets()) {
+			if (chat.dataset.topItemId === String(itemID)) chat._syncReadingChat?.();
+			else chat._syncBackground?.();
+		}
+	},
+
+	_scrollToReply(chat) {
+		if (!chat.isConnected) return;
+		if (chat.clientHeight) {
+			chat.scrollTop = chat.scrollHeight;
+			return;
+		}
+		// Hidden reader tabs have no scroll range until Zotero shows them again.
+		if (chat._waitingForLayout) return;
+		const win = chat.ownerDocument.defaultView;
+		const reveal = () => {
+			if (chat.isConnected && !chat.clientHeight) return;
+			observer.disconnect();
+			win.clearTimeout(fallback);
+			chat._waitingForLayout = false;
+			if (chat.isConnected) chat.scrollTop = chat.scrollHeight;
+		};
+		const observer = new win.ResizeObserver(reveal);
+		// Gecko can defer resize notifications in a background window.
+		const fallback = win.setTimeout(reveal, 250);
+		chat._waitingForLayout = true;
+		observer.observe(chat);
+	},
+
+	_replyErrorText(error) {
+		const zh = this._locale === "zh";
+		const message = String(error?.message || error);
+		if (/\b(401|403)\b|invalid api key/i.test(message)) return zh ? "请检查密钥和模型权限" : "Check your key and model access";
+		if (/\b429\b|rate limit/i.test(message)) return zh ? "请求受限，请稍后重试" : "Request limit reached. Try again later";
+		if (/network|timed? ?out|fetch failed/i.test(message)) return zh ? "连接失败，请检查网络" : "Check your network connection";
+		return zh ? "未收到回复" : "No reply received";
+	},
+
+	_renderReplyStatus(chat, itemID) {
+		const state = this._sendingItems.get(itemID);
+		const last = this.chatHistory.get(String(itemID))?.at(-1);
+		const error = this._replyErrors.get(last);
+		const doc = chat.ownerDocument;
+		const win = doc.defaultView;
+		const previous = chat.querySelector(".deepread-reply-status");
+		if (previous?._stopClock) previous._stopClock();
+		previous?.remove();
+		if (!state && !error) return;
+		const row = doc.createElement("div");
+		row.className = "deepread-reply-status " + (state ? "deepread-loading-indicator-cls" : "deepread-chat-error");
+		const label = doc.createElement("span");
+		label.setAttribute("role", "status");
+		row.appendChild(label);
+		const zh = this._locale === "zh";
+		if (state) {
+			label.textContent = state.phase;
+			const clock = doc.createElement("span");
+			clock.style.cssText = "font-variant-numeric:tabular-nums;color:#64748b;margin-left:auto";
+			clock.setAttribute("aria-hidden", "true");
+			row.appendChild(clock);
+			const tick = () => {
+				const seconds = Math.max(0, Math.floor((Date.now() - state.startedAt) / 1000));
+				clock.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+			};
+			tick();
+			const timer = win.setInterval(() => {
+				if (!row.isConnected || this._sendingItems.get(itemID) !== state) row._stopClock();
+				else tick();
+			}, 1000);
+			row._stopClock = () => win.clearInterval(timer);
+		} else {
+			label.textContent = error;
+			const retry = doc.createElement("button");
+			retry.className = "zotero-button";
+			retry.textContent = zh ? "重试" : "Retry";
+			retry.style.cssText = "margin-left:auto;white-space:nowrap;font-size:11px";
+			retry.addEventListener("click", () => chat._resend(last));
+			row.appendChild(retry);
+		}
+		chat.appendChild(row);
+		this._scrollToReply(chat);
 	},
 
 	_appendMessageToUI(msg, msgIndex, topItemID) {
@@ -991,7 +1116,7 @@ DeepRead = {
 			for (const chat of this._itemChatTargets(topItemID)) {
 				this._clearResendButtons(chat);
 				chat.appendChild(this.renderMessage(msg, chat.ownerDocument, msgIndex, { showResend: msg.role === "user" }));
-				chat.scrollTop = chat.scrollHeight;
+				this._scrollToReply(chat);
 			}
 		} catch (e) {
 			this.log(`Failed to append message to UI: ${e.message}`);
@@ -2198,7 +2323,7 @@ DeepRead = {
 	 * @param {Document} doc
 	 * @returns {{ readerItem: ZoteroItem|null, readerTitle: string }}
 	 */
-	_getActiveReaderItem(doc) {
+	_getActiveReaderItem(doc, tabID) {
 		try {
 			const win = doc ? doc.defaultView : (Zotero.getMainWindow ? Zotero.getMainWindow() : null);
 			if (!win) return { readerItem: null, readerTitle: "" };
@@ -2211,7 +2336,7 @@ DeepRead = {
 			
 			// 2. 尝试从 Zotero_Tabs 获取 (针对主窗口标签页模式)
 			if (!reader && win.Zotero_Tabs && win.Zotero_Tabs.selectedID) {
-				reader = Zotero.Reader.getByTabID(win.Zotero_Tabs.selectedID);
+				reader = Zotero.Reader.getByTabID(tabID || win.Zotero_Tabs.selectedID);
 			}
 
 			if (!reader) return { readerItem: null, readerTitle: "" };
@@ -2236,6 +2361,7 @@ DeepRead = {
 	},
 
 	async renderItemPane(pane, item, tabType) {
+		const render = pane._deepreadRender = {};
 		try {
 			pane.innerHTML = "";
 			const doc = pane.ownerDocument;
@@ -2256,10 +2382,12 @@ DeepRead = {
 			} catch (e) { /* ignore */ }
 
 			// ── 优先使用正在阅读的 PDF ──
-			const { readerItem, readerTitle } = this._getActiveReaderItem(doc);
+			// Zotero may render a hidden tab while another PDF is selected.
+			const tabID = pane.closest("item-details")?.tabID;
+			const readerItem = tabType !== "library" && this._getActiveReaderItem(doc, tabID).readerItem;
 			let effectiveItem = item;
 			let isFromReader = false;
-			if (readerItem) {
+			if (readerItem && (!item || this._getHistoryKey(readerItem) === this._getHistoryKey(item))) {
 				effectiveItem = readerItem;
 				isFromReader = true;
 			}
@@ -2319,7 +2447,7 @@ DeepRead = {
 					color: ${isActive ? '#c0392b' : '#777'}; border-bottom: 2px solid ${isActive ? '#c0392b' : 'transparent'}; margin-bottom: -2px;
 				`;
 				btn.addEventListener("click", () => {
-					Array.from(tabHeaderRow.children).forEach(c => {
+					tabHeaderRow.querySelectorAll("button").forEach(c => {
 						c.style.color = '#777';
 						c.style.borderBottomColor = 'transparent';
 					});
@@ -2350,10 +2478,16 @@ DeepRead = {
 
 			tabHeaderRow.appendChild(tabChatBtn);
 			tabHeaderRow.appendChild(tabPresetBtn);
+			const background = doc.createElement("span");
+			background.className = "deepread-background-chats";
+			background.style.cssText = "margin-left:auto;align-self:center;font-size:11px;color:#245f93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+			background.setAttribute("role", "status");
+			tabHeaderRow.appendChild(background);
 			container.appendChild(tabHeaderRow);
 
 			// ==================== 预设管理 Tab (presetTabContent) ====================
 			await this.loadPromptPresets();
+			if (pane._deepreadRender !== render) return;
 
 			const editor = this._createPresetEditor(doc, false);
 			presetTabContent.appendChild(editor);
@@ -2587,23 +2721,31 @@ DeepRead = {
 				const draft = input.value;
 				const message = (retry?.content ?? preset?.prompt ?? draft).trim();
 				if (!message || sending() || chatTabContent.querySelector(".deepread-loading-indicator-cls")) return;
-				this._sendingItems.add(topLevelItem.id);
-				const trigger = preset ? runBtn : sendBtn;
-				const label = trigger.textContent;
+				const state = {
+					startedAt: Date.now(),
+					title: topLevelItem.getField("title") || _t("untitled"),
+					phase: this._locale === "zh" ? "正在准备发送…" : "Preparing to send…"
+				};
+				this._sendingItems.set(topLevelItem.id, state);
 				try {
-					syncChatButtons();
-					trigger.textContent = _t("btn-running");
+					this._syncReadingChats(topLevelItem.id);
 					const ids = Array.from(chatTabContent.querySelectorAll(".deepread-att-cb:checked"), cb => Number(cb.value));
 					await this.handleSendMessage(topLevelItem, message, ids, {
 						retry,
-						onAccepted: () => { if (!preset && input.value === draft) input.value = ""; }
+						onAccepted: msg => {
+							state.question = msg;
+							if (!preset && !retry && input.value === draft) input.value = "";
+						}
 					});
 				} catch (error) {
-					this.showAlert(_t("alert-title"), _t("send-fail", { error: error.message || String(error) }));
+					if (state.question) {
+						this._replyErrors.set(state.question, this._replyErrorText(error));
+					} else {
+						this.showAlert(_t("alert-title"), _t("send-fail", { error: error.message || String(error) }));
+					}
 				} finally {
 					this._sendingItems.delete(topLevelItem.id);
-					trigger.textContent = label;
-					syncChatButtons();
+					this._syncReadingChats(topLevelItem.id);
 				}
 			};
 
@@ -2742,6 +2884,7 @@ DeepRead = {
 			chatDiv._resend = msg => sendChat(null, msg);
 			chatDiv.style.cssText = `
 				flex: 1;
+				min-height: 100px;
 				width: 100%;
 				max-width: 100%;
 				min-width: 0;
@@ -2806,13 +2949,24 @@ DeepRead = {
 				if (legacyHistory && legacyHistory.length > 0) {
 					this.log(`Migrating legacy history from attachment ${legacyKey} to parent ${historyKey}`);
 					// 合并记录（这里简单做追溯合并）
-					history = [...legacyHistory, ...history];
+					// Keep the array held by an in-flight reply.
+					history.unshift(...legacyHistory);
 					this.chatHistory.set(historyKey, history);
 					this.chatHistory.delete(legacyKey); // 清理旧 Key
 					this.saveChatHistory(); // 同时保存新旧条目键的变更
 				}
 			}
 
+			const syncIssue = await this._restoreReadingNote(topLevelItem);
+			if (pane._deepreadRender !== render) return;
+			history = this.chatHistory.get(historyKey) || [];
+			if (syncIssue) {
+				const notice = doc.createElement("div");
+				notice.setAttribute("role", "status");
+				notice.style.cssText = "font-size:12px;color:#995000;padding:4px 0";
+				notice.textContent = syncIssue;
+				chatTabContent.appendChild(notice);
+			}
 			history.forEach((msg, idx) => {
 				const showResend = msg.role === "user" && idx === history.length - 1;
 				const msgDiv = this.renderMessage(msg, doc, idx, { showResend });
@@ -2867,17 +3021,24 @@ DeepRead = {
 				white-space: nowrap;
 				flex-shrink: 0;
 			`;
-			chatDiv._syncChatButtons = () => {
+			chatDiv._syncBackground = () => {
+				const others = Array.from(this._sendingItems, ([id, state]) => id === topLevelItem.id ? null : state.title).filter(Boolean);
+				background.hidden = !others.length;
+				background.textContent = !others.length ? "" : this._locale === "zh"
+					? `${others.length} 篇正在后台处理` : `${others.length} in background`;
+				background.title = others.join("\n");
+			};
+			chatDiv._syncReadingChat = () => {
 				sendBtn.disabled = deleteSelBtn.disabled = sending();
+				sendBtn.textContent = _t(sending() ? "btn-running" : "btn-send");
 				updatePresetBtnState();
 				for (const button of chatDiv.querySelectorAll(".deepread-msg-action-delete, .deepread-resend-btn")) {
 					button.disabled = sending();
 				}
+				chatDiv._syncBackground();
+				this._renderReplyStatus(chatDiv, topLevelItem.id);
 			};
-			const syncChatButtons = () => {
-				for (const target of this._itemChatTargets(topLevelItem.id, chatDiv)) target._syncChatButtons?.();
-			};
-			chatDiv._syncChatButtons();
+			chatDiv._syncReadingChat();
 			sendBtn.addEventListener("click", () => sendChat());
 
 			// Enter 发送；Ctrl/Cmd+Enter 或 Shift+Enter 换行
@@ -2925,17 +3086,11 @@ DeepRead = {
 
 			// =========================================================================
 
-			// 延迟滚动到底部
-			doc.defaultView.setTimeout(() => {
-				const chatContainer = doc.getElementById("deepread-chat-container");
-				if (chatContainer) {
-					chatContainer.scrollTop = chatContainer.scrollHeight;
-				}
-			}, 100);
-
 			pane.appendChild(container);
+			if (history.length || sending()) this._scrollToReply(chatDiv);
 			this._refreshConfigStatus(doc);
 		} catch (error) {
+			if (pane._deepreadRender !== render) return;
 			this.log(`Failed to render ItemPane: ${error.message}`);
 			const notice = pane.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml", "div");
 			notice.style.cssText = "padding:10px;color:red";
@@ -3602,27 +3757,33 @@ DeepRead = {
 			return;
 		}
 		const activeModel = provider.config.model;
-		const pdfData = await this._getPdfData(topItem, specificItemIDs);
 		const { key, history } = this._getOrCreateHistory(topItem);
 		if (retry) {
 			if (history.at(-1) !== retry || retry.role !== "user") return;
+			this._replyErrors.delete(retry);
 		} else {
 			const userMsg = { role: "user", content: message };
 			history.push(userMsg);
 			this.saveChatHistory(key);
-			onAccepted?.();
 			this._appendMessageToUI(userMsg, history.length - 1, topItem.id);
 		}
-		this._showLoading(topItem.id);
-		try {
-			const result = await provider.chat(history, { model: activeModel }, pdfData);
-			const assistantMsg = { role: "assistant", content: result.content, model: activeModel };
-			history.push(assistantMsg);
-			this.saveChatHistory(key);
-			this._appendMessageToUI(assistantMsg, history.length - 1, topItem.id);
-		} finally {
-			this._hideLoading(topItem.id);
-		}
+		onAccepted?.(history.at(-1));
+		const state = this._sendingItems.get(topItem.id);
+		const setPhase = (zh, en) => {
+			if (!state) return;
+			state.phase = this._locale === "zh" ? zh : en;
+			this._syncReadingChats(topItem.id);
+		};
+		if (specificItemIDs?.length) setPhase("正在读取附件…", "Reading attachments…");
+		else setPhase("正在准备文献信息…", "Preparing paper details…");
+		const pdfData = await this._getPdfData(topItem, specificItemIDs);
+		setPhase("正在等待回复…", "Waiting for reply…");
+		const result = await provider.chat(history, { model: activeModel }, pdfData);
+		if (!result?.content?.trim()) throw new Error("Empty model response");
+		const assistantMsg = { role: "assistant", content: result.content, model: activeModel };
+		history.push(assistantMsg);
+		this.saveChatHistory(key);
+		this._appendMessageToUI(assistantMsg, history.length - 1, topItem.id);
 	},
 
 	// ──────────────────────────────────────────────
@@ -3635,10 +3796,109 @@ DeepRead = {
 		}).join("\n\n---\n\n");
 	},
 
+	// Only the auto-sync note is an import source. Manually exported excerpts may
+	// have identical titles, Markdown and parent items.
+	async _readingNote(parent) {
+		const notes = parent.getNotes().map(id => Zotero.Items.get(id)).filter(n =>
+			n && !n.deleted && n.libraryID === parent.libraryID && (n.parentItemID ?? n.parentID) === parent.id &&
+			n.hasTag("DeepRead/AutoSync"));
+		if (notes.length > 1) throw new Error("Multiple DeepRead/AutoSync notes");
+		const note = notes[0];
+		if (note) {
+			await note.loadDataType?.("note");
+			if (note.deleted || (note.parentItemID ?? note.parentID) !== parent.id || !note.hasTag("DeepRead/AutoSync")) {
+				throw new Error("Auto-sync note changed while loading");
+			}
+		}
+		return note;
+	},
+
+	_readingNoteMessages(html) {
+		const source = html.match(/<pre\b([^>]*\bdata-deepread-md\s*=\s*["']1["'][^>]*)>([\s\S]*?)<\/pre>/i);
+		if (!source) return null;
+		const md = this._unescapeHTML(source[2].replace(/<br\s*\/?>/gi, "\n")).replace(/\r\n?/g, "\n");
+		const index = source[1].match(/\bdata-deepread-turns=["']([^"']*)["']/i);
+		const turns = index && JSON.parse(this._unescapeHTML(index[1]));
+		if (index && !Array.isArray(turns)) return null;
+		// Older notes use localized Markdown speaker headings. New notes also
+		// record lengths, so a quoted transcript inside an answer stays intact.
+		const separator = "\n\n---\n\n";
+		const messages = [];
+		let pos = 0;
+		while (pos < md.length) {
+			const heading = /^\*\*(您|你|You|AI)\*\*\n\n/.exec(md.slice(pos));
+			if (!heading) return null;
+			pos += heading[0].length;
+			const role = heading[1] === "AI" ? "assistant" : "user";
+			const turn = turns?.[messages.length];
+			let end;
+			if (turns) {
+				if (!Number.isSafeInteger(turn?.[0]) || turn[0] <= 0) return null;
+				end = pos + turn[0];
+			} else {
+				const next = md.slice(pos).search(/\n\n---\n\n(?=\*\*(?:您|你|You|AI)\*\*\n\n)/);
+				end = next < 0 ? md.length : pos + next;
+			}
+			if (end > md.length || (end !== md.length && !md.startsWith(separator, end))) return null;
+			const content = md.slice(pos, end);
+			if (!content.trim()) return null;
+			const msg = { role, content };
+			if (role === "assistant" && typeof turn?.[1] === "string" && turn[1]) msg.model = turn[1];
+			messages.push(msg);
+			pos = end + separator.length;
+		}
+		return turns && turns.length !== messages.length ? null : messages;
+	},
+
+	_readingPrefix(first, second) {
+		return first.length <= second.length && first.every((msg, i) =>
+			msg.role === second[i].role && msg.content.replace(/\r\n?/g, "\n") === second[i].content.replace(/\r\n?/g, "\n"));
+	},
+
+	async _restoreReadingNote(parent) {
+		const key = String(parent.id);
+		const busy = () => this._sendingItems.has(parent.id) || this._readingNoteWrites.has(key);
+		if (!parent.isRegularItem?.() || parent.deleted || busy()) return;
+		try {
+			const note = await this._readingNote(parent);
+			if (!note || busy() || parent.deleted) return;
+			const html = note.getNote();
+			const local = this.chatHistory.get(key);
+			if (local && this._readingNoteBases.get(note) === html) return;
+			const incoming = this._readingNoteMessages(html);
+			if (!incoming) throw new Error("Unrecognized DeepRead note");
+			// A persisted empty history is a deliberate clear, unlike a new device.
+			if (local && !this._readingPrefix(local, incoming)) {
+				return this._locale === "zh" ? "本机对话与同步笔记有不同内容，已分别保留。" :
+					"Local chat and synced note differ. Both have been kept.";
+			}
+			if (local && !local.length && incoming.length) return;
+			if (incoming.length > (local?.length || 0)) {
+				const history = (local || []).concat(incoming.slice(local?.length || 0));
+				this.chatHistory.set(key, history);
+				// Import is local only. saveChatHistory would write the note back to Zotero.
+				try {
+					await this.Store.saveHistory(this.chatHistory, key);
+				} catch (e) {
+					if (this.chatHistory.get(key) === history && history.length === incoming.length) {
+						if (local) this.chatHistory.set(key, local);
+						else this.chatHistory.delete(key);
+					}
+					throw e;
+				}
+			}
+			this._readingNoteBases.set(note, html);
+		} catch (e) {
+			this.log("Reading note import failed: " + e.message);
+			return this._locale === "zh" ? "无法恢复同步笔记，请检查该条目下的 DeepRead 笔记。" :
+				"Could not restore the synced conversation. Check the item's DeepRead notes.";
+		}
+	},
+
 	setReadingNoteSync(enabled) {
 		this._setPref("extensions.deepread.reading.syncNote", !!enabled);
 		const key = this._currentChatDiv?.getAttribute("data-top-item-id");
-		if (enabled && key && this.chatHistory.has(key)) return this._queueReadingNote(key);
+		if (enabled && key && this.chatHistory.get(key)?.length) return this._queueReadingNote(key);
 	},
 
 	_queueReadingNote(key) {
@@ -3665,25 +3925,38 @@ DeepRead = {
 		if (!this._pref("extensions.deepread.reading.syncNote", false)) return;
 		const parent = Zotero.Items.get(Number(key));
 		if (!parent?.isRegularItem() || parent.deleted || !Zotero.Libraries.get(parent.libraryID)?.editable) return;
-		const tag = "DeepRead/AutoSync";
-		let note = parent.getNotes().map(id => Zotero.Items.get(id)).find(n => n && !n.deleted && n.hasTag(tag));
+		let note = await this._readingNote(parent);
+		if (!this._pref("extensions.deepread.reading.syncNote", false) || parent.deleted || !Zotero.Libraries.get(parent.libraryID)?.editable) return;
 		const history = this.chatHistory.get(key);
 		if (!history || (!history.length && !note)) return;
+		if (note) {
+			const html = note.getNote();
+			const base = this._readingNoteBases.get(note);
+			if (html !== base) {
+				// A shorter note may be a deliberate deletion on another device.
+				// Only tolerate formatting/title changes to the last known conversation.
+				const current = this._readingNoteMessages(html);
+				const expected = base === undefined ? history : this._readingNoteMessages(base);
+				if (!current || !expected || current.length !== expected.length || !this._readingPrefix(current, expected)) return;
+			}
+		}
 		if (!note) {
 			note = new Zotero.Item("note");
 			note.libraryID = parent.libraryID;
 			note.parentID = parent.id;
-			note.addTag(tag, 1);
+			note.addTag("DeepRead/AutoSync", 1);
 		}
 		const zh = this._locale === "zh";
 		const html = this._buildDeepReadNoteHTML({
 			noteTitle: this._readingNoteTitle(parent),
 			itemTitle: parent.getField("title"),
 			markdown: this._readingNoteMarkdown(history),
+			turns: history.map(m => [this._xmlText(m.content).replace(/\r\n?/g, "\n").length, m.model || ""]),
 			footer: (zh ? "更新时间：" : "Updated: ") + new Date().toLocaleString(zh ? "zh-CN" : "en-US")
 		});
 		note.setNote(html);
 		await note.saveTx();
+		this._readingNoteBases.set(note, note.getNote());
 	},
 
 	async handleSaveAsNote(item, chatDiv, singleIndices) {
@@ -3808,7 +4081,7 @@ DeepRead = {
 	_clearChatMessageNodes(chatDiv) {
 		if (!chatDiv) return;
 		chatDiv.querySelectorAll(".deepread-msg-wrapper").forEach(el => el.remove());
-		chatDiv.querySelectorAll(".deepread-loading-indicator-cls, .deepread-cleared-hint").forEach(el => el.remove());
+		chatDiv.querySelectorAll(".deepread-loading-indicator-cls, .deepread-chat-error, .deepread-cleared-hint").forEach(el => el.remove());
 	},
 
 	// ──────────────────────────────────────────────
@@ -3846,6 +4119,7 @@ DeepRead = {
 				target.appendChild(this.renderMessage(msg, target.ownerDocument, idx, { showResend }));
 			});
 			target._deepreadRefreshBulk?.();
+			this._renderReplyStatus(target, topItem.id);
 		}
 	},
 
@@ -3853,6 +4127,7 @@ DeepRead = {
 	// 清空全部记录
 	// ──────────────────────────────────────────────
 	handleClearHistory(item, chatDiv) {
+		if (this._sendingItems.has(this._getTopLevelItem(item)?.id)) return;
 		const doc = chatDiv ? chatDiv.ownerDocument : null;
 		const win = (doc && doc.defaultView) || Zotero.getMainWindow();
 		if (!win.confirm(this.getString("confirm-clear"))) return;

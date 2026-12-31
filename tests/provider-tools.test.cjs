@@ -10,8 +10,9 @@ const caption = { role: "user", content: "Pages 2 and 3", images: [image, jpeg] 
 const start = { role: "user", content: "Read these pages" };
 const tool = { name: "read_page", description: "Read", inputSchema: { type: "object", properties: {} } };
 function fixture(name, replies) {
-	const requests = [];
-	const context = vm.createContext({ fetch: async (_url, opts) => {
+	const requests = [], urls = [];
+	const context = vm.createContext({ fetch: async (url, opts) => {
+		urls.push(url);
 		requests.push(JSON.parse(opts.body));
 		assert.ok(replies.length, "Unexpected provider request");
 		const next = replies.shift();
@@ -20,8 +21,101 @@ function fixture(name, replies) {
 	for (const file of ["BaseAI", name]) {
 		vm.runInContext(fs.readFileSync(path.join(__dirname, "../providers/" + file + "Provider.js"), "utf8"), context);
 	}
-	return { provider: new context[name + "Provider"]({ apiKey: "fixture", model: "fixture" }), requests };
+	return { provider: new context[name + "Provider"]({ apiKey: "fixture", model: "fixture" }), requests, urls };
 }
+
+const conflict = "On this model, function tools conflict with the default 'reasoning_effort' in Chat Completions. For reasoning across tool turns, check whether /v1/responses supports your model and settings.";
+const badRequest = message => Response.json({ error: { message } }, { status: 400 });
+const chatOK = { choices: [{ message: { content: "OK" } }] };
+
+test("OpenAI handles the reported default conflict without losing tools or changing plain chat", async () => {
+	const { provider, requests, urls } = fixture("OpenAI", [badRequest(conflict), chatOK, chatOK, chatOK, chatOK]);
+	provider.baseURL = "https://gateway.invalid/v1";
+	const config = { tools: [tool] };
+	assert.equal((await provider.chat([start], config)).content, "OK");
+	assert.deepEqual(requests[1], { ...requests[0], reasoning_effort: "none" });
+	await provider.chat([start], config);
+	await provider.chat([start]);
+	await provider.chat([start], { ...config, model: "different" });
+	assert.deepEqual(requests.map(p => p.reasoning_effort), [undefined, "none", "none", undefined, undefined]);
+	assert.ok(urls.every(url => url === provider.baseURL + "/chat/completions"));
+});
+
+const answer = { status: "completed", output: [{ type: "message", role: "assistant",
+	content: [{ type: "output_text", text: "Done" }] }], usage: { input_tokens: 10, output_tokens: 3, total_tokens: 13 } };
+test("OpenAI tool reasoning survives parallel calls and the final synthesis without leaking into stored history", async () => {
+	const output = [{ type: "reasoning", encrypted_content: "opaque", summary: [] },
+		...[2, 3].map(page => ({ type: "function_call", call_id: "a" + page, id: "fc" + page, name: tool.name,
+			arguments: JSON.stringify({ page }), status: "completed" }))];
+	const { provider, requests, urls } = fixture("OpenAI", [{ output }, answer, chatOK]);
+	provider.config.model = "gpt-6.1-sol";
+	const pdf = { base64: "YWJj" };
+	const first = await provider.chat([start], { tools: [tool] }, pdf);
+	assert.equal(requests[0].store, false);
+	assert.equal(requests[0].tools[0].strict, false);
+	assert.equal(requests[0].tools[0].name, tool.name);
+	assert.equal(requests[0].input[0].content[0].file_data, "data:application/pdf;base64,YWJj");
+	assert.equal(first.toolCalls[1].arguments.page, 3);
+	const history = [start, { role: "assistant", ...first }, ...first.toolCalls.map(c =>
+		({ role: "tool", toolCallId: c.id, content: c.id })), caption];
+	assert.ok(!JSON.stringify(history).includes("opaque"));
+	const result = await provider.chat(history);
+	assert.equal(result.content, "Done");
+	assert.equal(result.usage.totalTokens, 13);
+	assert.deepEqual(requests[1].input.slice(1, 4), output);
+	assert.deepEqual(requests[1].input[4], { type: "function_call_output", call_id: "a2", output: "a2" });
+	assert.equal(requests[1].input.at(-1).content[0].image_url, "data:image/png;base64,aGk=");
+	assert.equal(requests[1].tools, undefined);
+	await provider.chat([start]);
+	assert.deepEqual(urls.map(s => s.slice(provider.baseURL.length)), ["/responses", "/responses", "/chat/completions"]);
+});
+
+test("a gateway rejecting none moves only the rejected turn to same-host Responses and remembers the route", async () => {
+	const { provider, requests, urls } = fixture("OpenAI", [new Response(conflict, { status: 400 }),
+		badRequest("Unsupported value: 'reasoning_effort' does not support 'none' with this model."), answer, answer, chatOK]);
+	provider.baseURL = "https://first.invalid/v1";
+	const settings = { tools: [tool] };
+	await provider.chat([start], settings);
+	await provider.chat([start], settings);
+	assert.equal(requests[1].reasoning_effort, "none");
+	assert.deepEqual(urls.slice(2), [provider.baseURL + "/responses", provider.baseURL + "/responses"]);
+	assert.equal(requests[2].reasoning_effort, undefined);
+	provider.baseURL = "https://second.invalid/v1";
+	await provider.chat([start], settings);
+	assert.equal(urls.at(-1), provider.baseURL + "/chat/completions");
+});
+
+test("an explicit Responses requirement after a reasoning conflict is handled only once", async () => {
+	const required = "Tool calling requires the Responses API.";
+	const { provider, urls } = fixture("OpenAI", [badRequest(conflict), badRequest(required), badRequest(required)]);
+	await assert.rejects(provider.chat([start], { tools: [tool] }), /requires the Responses API/);
+	assert.deepEqual(urls.map(s => s.slice(provider.baseURL.length)), ["/chat/completions", "/chat/completions", "/responses"]);
+});
+
+test("both OpenAI transports reject duplicate IDs and incomplete tool calls before execution", async () => {
+	const call = { id: "id1", function: { name: tool.name, arguments: "{}" } };
+	const item = { type: "function_call", call_id: call.id, ...call.function };
+	const { provider, requests } = fixture("OpenAI", [
+		{ choices: [{ message: { tool_calls: [call, call] } }] },
+		{ choices: [{ finish_reason: "length", message: { tool_calls: [call] } }] },
+		{ output: [item, item] }, { output: [{ ...item, arguments: "" }] }
+	]);
+	for (const model of ["other", "other", "gpt-6.1-sol", "gpt-6.1-sol"]) {
+		await assert.rejects(provider.chat([start], { model, tools: [tool] }), /duplicate|Invalid OpenAI/);
+	}
+	assert.equal(requests.length, 4);
+});
+
+test("unrelated errors, tool-free requests and incomplete generations never trigger speculative retries", async () => {
+	const { provider, requests } = fixture("OpenAI", [badRequest(conflict), badRequest("Invalid function schema"),
+		Response.json({ error: { message: conflict } }, { status: 429 }),
+		{ status: "incomplete", output: [{ type: "function_call", name: "write", arguments: "{}", call_id: "x" }] }]);
+	await assert.rejects(provider.chat([start]), /400/);
+	await assert.rejects(provider.chat([start], { tools: [tool] }), /schema/);
+	await assert.rejects(provider.chat([start], { tools: [tool] }), /429/);
+	await assert.rejects(provider.chat([start], { model: "gpt-6.1-sol", tools: [tool] }), /incomplete/);
+	assert.equal(requests.length, 4);
+});
 
 test("Gemini restores the call signature and parallel response order, then attaches actual image parts", async () => {
 	const calls = [

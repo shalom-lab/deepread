@@ -44,6 +44,7 @@ test("reading history sync updates one child, preserves manual snapshots and res
 		tags = new Set();
 		addTag(tag) { this.tags.add(tag); }
 		hasTag(tag) { return this.tags.has(tag); }
+		getNote() { return this.html; }
 		setNote(html) { this.html = html; }
 		async saveTx() {
 			await new Promise(resolve => setImmediate(resolve));
@@ -65,7 +66,7 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	assert.equal(parent.getNotes().length, 1);
 	const synced = items.get(parent.getNotes()[0]);
 	assert.match(synced.html, /<h1>Wang et al\._Nature_2025_DeepRead<\/h1>.*First question.*Updated:/s);
-	synced.html = "<h1>Wang et al._Nature——2025——DeepRead</h1>";
+	synced.html = synced.html.replace(/<h1>.*?<\/h1>/, "<h1>Wang et al._Nature——2025——DeepRead</h1>");
 	DeepRead._currentChatDiv = null;
 	await DeepRead.handleSaveAsNote(parent, null, [0]);
 	const manual = items.get(parent.getNotes()[1]);
@@ -100,4 +101,113 @@ test("reading note titles handle institutions, editors, abbreviated journals and
 	assert.equal(DeepRead._readingNoteTitle(item), "J Abbr_1889_DeepRead");
 	item.getField = () => "";
 	assert.equal(DeepRead._readingNoteTitle(item), "DeepRead");
+});
+
+function setupSync(t) {
+	const dr = DeepRead, saved = [], key = "88";
+	const parent = { id: 88, libraryID: 2, isRegularItem: () => true, getNotes: () => [90, 91],
+		getField: () => "", getCreatorsJSON: () => [] };
+	const manual = { libraryID: 2, parentItemID: 88, hasTag: () => false, getNote: () => { throw Error("read manual note"); } };
+	const auto = { libraryID: 2, parentItemID: 88, hasTag: tag => tag === "DeepRead/AutoSync",
+		async loadDataType(type) { assert.equal(type, "note"); this.loaded = true; },
+		getNote() { assert.ok(this.loaded); return this.html; }, setNote(v) { this.html = v; },
+		async saveTx() { this.writes = (this.writes || 0) + 1; } };
+	const items = new Map([[88, parent], [90, manual], [91, auto]]);
+	global.Zotero = { Items: { get: id => items.get(id) }, Libraries: { get: () => ({ editable: true }) }, logError() {} };
+	dr._locale = "en";
+	dr.chatHistory.delete(key);
+	t.mock.method(dr, "_pref", () => true);
+	dr.Store = { async saveHistory(map, id) { saved.push(structuredClone(map.get(id))); } };
+	const legacy = markdown => dr._buildDeepReadNoteHTML({ noteTitle: "old", markdown });
+	auto.html = legacy("**您**\n\nWhy <x> & \"y\"?\n\n---\n\n**AI**\n\nLine 1\n\n---\n\nLine 2");
+	t.after(() => { dr.chatHistory.delete(key); dr._sendingItems.delete(88); });
+	return { dr, parent, auto, saved, key, legacy };
+}
+
+test("legacy auto notes restore across languages and concurrent renders without writing back", async t => {
+	const { dr, parent, auto, saved, key, legacy } = setupSync(t);
+	const original = auto.html;
+	await Promise.all([dr._restoreReadingNote(parent), dr._restoreReadingNote(parent)]);
+	assert.deepEqual(saved, [[{ role: "user", content: 'Why <x> & "y"?' }, { role: "assistant", content: "Line 1\n\n---\n\nLine 2" }]]);
+	assert.equal(auto.html, original);
+	assert.equal(auto.writes, undefined);
+	dr.chatHistory.get(key)[1].model = "local-label";
+	auto.html = legacy("**You**\n\nWhy <x> & \"y\"?\n\n---\n\n**AI**\n\nLine 1\n\n---\n\nLine 2\n\n---\n\n**You**\n\nFollow up");
+	await dr._restoreReadingNote(parent);
+	assert.equal(saved[1][1].model, "local-label");
+	assert.equal(saved[1][2].content, "Follow up");
+	assert.equal(auto.writes, undefined);
+});
+
+test("conflicting histories, malformed notes and explicitly cleared histories stay separate", async t => {
+	const { dr, parent, auto, saved, key } = setupSync(t);
+	const local = [{ role: "user", content: "Local" }];
+	dr.chatHistory.set(key, local);
+	assert.match(await dr._restoreReadingNote(parent), /differ/);
+	await dr.saveChatHistory(key);
+	assert.equal(auto.writes, undefined);
+	assert.equal(dr.chatHistory.get(key), local);
+	dr.chatHistory.set(key, []);
+	await dr._restoreReadingNote(parent);
+	assert.deepEqual(dr.chatHistory.get(key), []);
+	dr.chatHistory.delete(key);
+	auto.html = "<h1>DeepRead</h1><pre>**You**\n\nNot a managed note</pre>";
+	assert.match(await dr._restoreReadingNote(parent), /Could not restore/);
+	assert.equal(saved.length, 1);
+	assert.equal(dr.chatHistory.has(key), false);
+});
+
+test("deleted, foreign, loading and unsaved notes cannot replace a local conversation", async t => {
+	const { dr, parent, auto, saved, key } = setupSync(t);
+	auto.deleted = true;
+	await dr._restoreReadingNote(parent);
+	auto.deleted = false;
+	auto.libraryID = 3;
+	await dr._restoreReadingNote(parent);
+	auto.libraryID = 2;
+	dr._sendingItems.set(88, {});
+	await dr._restoreReadingNote(parent);
+	dr._sendingItems.clear();
+	auto.loadDataType = async () => { throw new Error("sync in progress"); };
+	assert.match(await dr._restoreReadingNote(parent), /Could not restore/);
+	assert.equal(dr.chatHistory.has(key), false);
+	assert.deepEqual(saved, []);
+});
+
+test("failed local persistence can be retried without touching the synced original", async t => {
+	const { dr, parent, auto, key, saved } = setupSync(t);
+	const original = auto.html;
+	const save = t.mock.method(dr.Store, "saveHistory");
+	save.mock.mockImplementationOnce(async () => { throw new Error("database busy"); });
+	assert.match(await dr._restoreReadingNote(parent), /Could not restore/);
+	assert.equal(dr.chatHistory.has(key), false);
+	await dr._restoreReadingNote(parent);
+	assert.equal(saved[0].length, 2);
+	assert.equal(auto.html, original);
+	assert.equal(auto.writes, undefined);
+});
+
+test("a note changed on another computer between import and reply cannot be silently overwritten", async t => {
+	const { dr, parent, auto, key, legacy } = setupSync(t);
+	await dr._restoreReadingNote(parent);
+	dr.chatHistory.get(key).push({ role: "user", content: "B's new question" });
+	const remote = auto.html = legacy("**You**\n\nA's new question");
+	await dr.saveChatHistory(key);
+	assert.equal(auto.html, remote);
+	assert.equal(auto.writes, undefined);
+	assert.match(await dr._restoreReadingNote(parent), /differ/);
+	assert.equal(dr.chatHistory.get(key).at(-1).content, "B's new question");
+});
+
+test("a remote deletion cannot be undone by adding a reply to the stale local chat", async t => {
+	const { dr, parent, auto, key, legacy } = setupSync(t);
+	await dr._restoreReadingNote(parent);
+	for (const md of ["**You**\n\nWhy <x> & \"y\"?", ""]) {
+		const shortened = auto.html = legacy(md);
+		assert.match(await dr._restoreReadingNote(parent), /differ/);
+		dr.chatHistory.get(key).push({ role: "user", content: "Local follow-up" });
+		await dr.saveChatHistory(key);
+		assert.equal(auto.html, shortened);
+		assert.equal(auto.writes, undefined);
+	}
 });

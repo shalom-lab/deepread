@@ -208,6 +208,42 @@ test("deferred tools cannot run until discovered and advertised on the next mode
 	await side._runTurn(); assert.deepEqual(calls, [27]);
 });
 
+test("floating chat skips discovery for model identity and executes only once after a Chat Completions conflict", async t => {
+	fixture(t);
+	const side = DeepRead.SidebarChat;
+	const vm = require("node:vm"), fs = require("node:fs");
+	let runs = 0;
+	const spec = { name: "read_fixture", annotations: { readOnlyHint: true }, run: () => ++runs };
+	const load = t.mock.method(side, "_loadTools", async () => [spec]);
+	t.mock.method(side, "_renderMessages", () => {});
+	t.mock.method(side, "_doc", () => null);
+	t.mock.method(side, "save", () => {});
+	const requests = [];
+	const context = vm.createContext({ fetch: async (url, opts) => {
+		const body = JSON.parse(opts.body);
+		requests.push(body);
+		if (!body.tools) return Response.json({ choices: [{ message: { content: "Hello" } }] });
+		if (!body.reasoning_effort) return Response.json({ error: {
+			message: "On this model, function tools conflict with the default 'reasoning_effort' in Chat Completions."
+		} }, { status: 400 });
+		const message = body.messages.at(-1).role === "tool" ? { content: "Done" } :
+			{ tool_calls: [{ id: "call1", function: { name: spec.name, arguments: "{}" } }] };
+		return Response.json({ choices: [{ message }] });
+	} });
+	for (const name of ["BaseAI", "OpenAI"]) vm.runInContext(fs.readFileSync(require.resolve("../providers/" + name + "Provider"), "utf8"), context);
+	DeepRead.provider = new context.OpenAIProvider({ model: "gateway", apiKey: "fixture", _providerName: "openai" });
+	side._messages = [{ role: "user", content: "你啥大模型", collections: [{ name: "JW" }] }];
+	await side._runTurn();
+	assert.equal(load.mock.callCount(), 0);
+	assert.equal(requests[0].tools, undefined);
+	side._messages.push({ role: "user", content: "Use read_fixture" });
+	await side._runTurn();
+	assert.equal(runs, 1);
+	assert.equal(side._messages.at(-1).content, "Done");
+	assert.deepEqual(requests.map(r => r.reasoning_effort), [undefined, undefined, "none", "none"]);
+	assert.equal(requests.at(-1).messages.at(-1).tool_call_id, "call1");
+});
+
 test("tool reasoning survives the active DeepSeek exchange without entering storage or another model's history", async t => {
 	fixture(t);
 	const side = DeepRead.SidebarChat;

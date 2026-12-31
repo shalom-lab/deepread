@@ -96,12 +96,14 @@ async function exercise(dir) {
 		input.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 		input.value = "next draft";
 		await waitForSend();
-		check(alerts.length === 2 && input.value === "next draft", "Async send lost the new draft");
+		check(alerts.length === 1 && input.value === "next draft", "Async send interrupted the new draft");
+		check(find(".deepread-chat-error button") && other.querySelector(".deepread-chat-error button"), "Missing inline retry");
 		checkbox.click();
 		find(".deepread-resend-btn").click();
 		await waitForSend();
 		check(sends.join() === "Second,Unsent draft,Unsent draft" && fileCounts.join() === "0,1,0", "Attachment mismatch: " + fileCounts);
-		check(input.value === "next draft" && !find(".deepread-resend-btn"), "Retry state did not reset");
+		check(input.value === "next draft" && !find(".deepread-resend-btn") &&
+			!doc.querySelector(".deepread-chat-error"), "Retry state did not reset");
 		report.checks.push("shortcut, manual send and retry received 0, 1, 0 files from the initiating pane");
 		find(".deepread-msg-action-preset").click();
 		const dialog = doc.querySelector("dialog.deepread-save-preset");

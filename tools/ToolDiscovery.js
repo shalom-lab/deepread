@@ -33,6 +33,9 @@
 		return null;
 	}
 	function plain(text) {
+		// Asking about the assistant alone shouldn't start discovery or contact MCP servers.
+		if (/^(?:请问[，, ]*)?你(?:现在|当前)?(?:用的|使用的|在用)?(?:是)?(?:什么|啥|哪个|哪种)(?:大语言|语言|大)?模型[啊呀呢吗。？！?!\s]*$/i.test(text) ||
+			/^(?:who are you|(?:what|which) (?:ai |language )?model are you(?: using)?)[?.!\s]*$/i.test(text)) return true;
 		if (/^(?:(?:你好|您好|嗨|早上好|谢谢(?:你)?|多谢|再见|hello|hi|hey|thanks(?: you)?|thank you|good morning)[！!，,。.？?\s]*)+$/i.test(text)) return true;
 		if (!textTask.test(text) && !creative.test(text)) return false;
 		const split = text.search(sourceRef);

@@ -66,4 +66,4 @@ deepread-pref-tools-test = Test selected tool
 deepread-pref-tools-refresh = Refresh list
 deepread-pref-sync-reading-note =
     .label = Automatically sync the item’s reading conversation to a child note
-deepread-pref-sync-reading-note-help = Each conversation change updates the same note, including message deletions. Use “Save as note” to keep a separate copy.
+deepread-pref-sync-reading-note-help = When enabled, new messages and deletions update the same child note. Open the paper on another device to restore the chat from the synced note. Manually saved notes stay separate.
