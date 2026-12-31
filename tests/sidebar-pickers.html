@@ -117,9 +117,16 @@ try {
 	check(before > 0 && itemMenu.scrollTop === before, "pin reset scroll position");
 	check(records.item[14].pinOrder && !records.item[0].pinOrder, "pinned a different duplicate");
 	side._showTab("settings");
-	const links = [...doc.querySelectorAll('[data-role="preset-admin"] > .btn-link')];
+	const links = [...doc.querySelectorAll('[data-role="preset-admin"] .btn-link')];
 	check(links.map(b => b.dataset.act).join() === "open-prefs,note-style,mcp-release,star-project", "missing settings links");
 	check(links.every((b, i) => b.textContent.trim() && (!i || b.offsetTop > links[i - 1].offsetTop)), "settings links should occupy four rows");
+	const checkSpacing = () => {
+		const rows = links.map(b => b.getBoundingClientRect());
+		const gaps = rows.slice(1).map((row, i) => row.top - rows[i].bottom);
+		check(rows.every(r => r.height === rows[0].height && r.left === rows[0].left), "settings links have unequal heights or left edges");
+		check(gaps.every(gap => gap === gaps[0] && gap > 0), "settings links have uneven vertical spacing");
+	};
+	checkSpacing();
 	const prefs = new Map([["note.css", "/* user */"]]);
 	window.Zotero = {
 		getMainWindows: () => [window],
@@ -131,16 +138,37 @@ try {
 	document.body.appendChild(bar);
 	const itemStyle = bar.querySelector('[data-act="note-style"]');
 	const hint = b => b.ownerDocument.getElementById(b.getAttribute("aria-describedby"));
+	const arrow = b => b.nextElementSibling;
+	const foldedTop = links[2].offsetTop;
+	for (const b of [links[1], itemStyle]) {
+		const toggle = arrow(b);
+		check(hint(b).hidden && !hint(b).offsetHeight && toggle.getAttribute("aria-expanded") === "false", "note details not collapsed");
+		check(toggle.getAttribute("aria-controls") === hint(b).id && toggle.title && toggle.querySelector("svg"), "missing details button");
+		const a = b.getBoundingClientRect(), t = toggle.getBoundingClientRect();
+		check(t.left >= a.right && t.left - a.right < 6 && t.top < a.bottom && t.bottom > a.top, "arrow detached from action");
+	}
+	arrow(links[1]).click();
+	check(!hint(links[1]).hidden && hint(links[1]).offsetHeight && links[2].offsetTop > foldedTop &&
+		arrow(links[1]).getAttribute("aria-expanded") === "true" && prefs.size === 1, "details toggle modified settings or did not open");
 	check(hint(links[1]).textContent.includes("all notes on this device") && hint(itemStyle).querySelector('[role="status"]'), "missing style scope");
 	check(hint(itemStyle).textContent.includes("Settings → Advanced → Config Editor") && hint(links[1]).querySelector("code").textContent === "extensions.zotero.note.css", "missing verification path");
 	await links[1].onclick();
 	check(itemStyle.textContent === "Remove note style" && links[1].textContent === itemStyle.textContent &&
 		prefs.get("note.css").includes("14px"), "floating apply did not update the reading panel");
 	check(hint(itemStyle).textContent.includes("Content is unchanged") && hint(links[1]).textContent === hint(itemStyle).textContent, "apply hint stale");
+	check(hint(itemStyle).hidden && !hint(links[1]).hidden, "apply changed disclosure state");
+	arrow(itemStyle).click();
 	check(bar.scrollWidth <= bar.clientWidth && hint(links[1]).getBoundingClientRect().bottom <= links[2].getBoundingClientRect().top, "style hint overflow");
 	await itemStyle.onclick();
 	check(prefs.get("note.css") === "/* user */" && links[1].textContent === "Apply note style", "style restore failed");
 	check(hint(links[1]).textContent.includes("custom styles are intact"), "missing removal result");
+	arrow(links[1]).click();
+	check(links[2].offsetTop === foldedTop && hint(links[1]).hidden && !hint(itemStyle).hidden, "collapse left a gap or closed other panel");
+	checkSpacing();
+	window.Zotero.logError = () => {};
+	window.Zotero.Prefs.set = () => { throw Error("locked"); };
+	await links[1].onclick();
+	check(!hint(links[1]).hidden && hint(links[1]).textContent.includes("Could not save"), "hidden error after failed apply");
 	bar.remove();
 	delete window.Zotero;
 	const editor = find(".deepread-preset-editor");

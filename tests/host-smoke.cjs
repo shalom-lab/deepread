@@ -5,7 +5,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { pathToFileURL } = require("node:url");
 
-async function runSmoke({ name, modules, exercise, prepare }) {
+async function runSmoke({ name, modules = [], exercise, prepare, xpi }) {
 	const executable = process.argv[2];
 	if (!executable || !fs.existsSync(executable)) throw Error("Supply the path to the Zotero executable");
 	const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "deepread-" + name + "-smoke-"));
@@ -15,6 +15,11 @@ async function runSmoke({ name, modules, exercise, prepare }) {
 	const root = path.resolve(__dirname, "..");
 	const base = pathToFileURL(root + path.sep).href;
 	const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
+	if (xpi) {
+		// Install the actual plugin and keep this fixture in a separate bootstrap scope.
+		fs.copyFileSync(xpi, path.join(profile, "extensions", manifest.applications.zotero.id + ".xpi"));
+		manifest.applications.zotero.id = "deepread-test-driver@localhost";
+	}
 	const id = manifest.applications.zotero.id;
 	if (prepare) prepare(scratch);
 	fs.writeFileSync(path.join(driver, "manifest.json"), JSON.stringify(manifest));
@@ -23,7 +28,7 @@ async function runSmoke({ name, modules, exercise, prepare }) {
 		"if (typeof Services === 'undefined') { var { Services } = ChromeUtils.importESModule('resource://gre/modules/Services.sys.mjs'); }",
 		"async function startup() { try {",
 		...modules.map(file => "Services.scriptloader.loadSubScript(" + JSON.stringify(base + file) + ");"),
-		'DeepRead._locale = "en"; Zotero.DeepRead = DeepRead;',
+		xpi ? "" : 'DeepRead._locale = "en"; Zotero.DeepRead = DeepRead;',
 		"Zotero.initializationPromise.then(() => (" + exercise.toString() + ")(" + JSON.stringify(scratch) + "));",
 		"} catch (e) { await IOUtils.writeUTF8(" + JSON.stringify(path.join(scratch, "result.json")) + ", JSON.stringify({error:String(e) + '\\n' + e.stack})); } }"
 	].join("\n"));

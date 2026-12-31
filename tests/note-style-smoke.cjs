@@ -33,6 +33,13 @@ async function exercise(dir) {
 		const links = dr._presetLinks(doc);
 		doc.documentElement.appendChild(links);
 		const button = links.querySelector('[data-act="note-style"]');
+		const toggle = links.querySelector('[data-act="note-style-details"]');
+		const details = doc.getElementById(toggle.getAttribute("aria-controls"));
+		if (!details.hidden || details.getBoundingClientRect().height) throw Error("Style details visible by default");
+		toggle.click();
+		if (details.hidden || toggle.getAttribute("aria-expanded") !== "true" || Zotero.Prefs.get("note.css") !== custom) {
+			throw Error("Showing details changed the style or did not open");
+		}
 		const check = async (size, active) => {
 			let actual;
 			for (let i = 0; i < 100; i++) {
@@ -52,9 +59,14 @@ async function exercise(dir) {
 		await check("19px", false);
 		button.click();
 		await check("14px", true);
+		if (details.hidden) throw Error("Applying style closed the details");
+		toggle.click();
+		if (!details.hidden || details.getBoundingClientRect().height) throw Error("Style details failed to collapse");
 		if (!Zotero.Prefs.get("note.css").startsWith(custom)) throw Error("Custom CSS overwritten");
 		button.click();
 		await check("19px", false);
+		if (!details.hidden) throw Error("Removing style opened details");
+		report.checks.push("Style and details buttons operate independently");
 		if (Zotero.Prefs.get("note.css") !== custom || note.getNote() !== html) throw Error("Original style or note was changed");
 		report.checks.push("Open editor refreshed twice, original CSS restored exactly, note unchanged");
 		report.ok = true;

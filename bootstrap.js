@@ -20,17 +20,6 @@ function install() {
 async function startup({ id, version, rootURI }) {
 	log("Starting up");
 	
-	// 注册配置页面（Zotero 7 标准方式）
-	try {
-		Zotero.PreferencePanes.register({
-			pluginID: id,
-			src: 'pref.xhtml'
-		});
-		log("Preference pane registered");
-	} catch (error) {
-		log(`Failed to register preference pane: ${error.message}`);
-	}
-	
 	// 加载主逻辑模块
 	const scriptURI = rootURI.endsWith('/') ? rootURI : rootURI + '/';
 	Services.scriptloader.loadSubScript(scriptURI + 'deepread.js');
@@ -70,6 +59,15 @@ async function startup({ id, version, rootURI }) {
 
 	// 将 DeepRead 挂载到 Zotero 全局对象上，供 pref.xhtml 等独立上下文使用
 	Zotero.DeepRead = DeepRead;
+	try {
+		DeepRead.preferencePaneID = await Zotero.PreferencePanes.register({
+			id: "deepread-preferences",
+			pluginID: id,
+			src: "pref.xhtml"
+		});
+	} catch (error) {
+		log(`Failed to register preference pane: ${error.message}`);
+	}
 	DeepRead.McpServer.start();
 
 	// i18n: locale is auto-detected inside DeepRead.init() using inline dictionaries

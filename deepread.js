@@ -1821,7 +1821,7 @@ DeepRead = {
 	_paintNoteStyle(button, action) {
 		if (!button) return;
 		const zh = this._locale === "zh";
-		const hint = button.nextElementSibling.firstElementChild;
+		const hint = button._noteStyleHint.firstElementChild;
 		let active = false, edited = false;
 		try {
 			const state = this._noteStyleState();
@@ -1848,10 +1848,18 @@ DeepRead = {
 	_noteStyleHintID: 0,
 	_bindNoteStyle(button) {
 		const create = tag => button.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml", tag);
+		const floating = button.classList.contains("btn-link");
+		const group = create("span"), toggle = create("button");
+		group.style.cssText = "display:inline-flex;align-items:center;align-self:flex-start;gap:2px;max-width:100%;flex:none";
+		toggle.type = "button";
+		toggle.dataset.act = "note-style-details";
+		toggle.style.cssText = "display:inline-grid;place-items:center;flex:none;width:22px;height:22px;padding:0;margin:0;border:0;border-radius:4px;appearance:none;background:transparent;color:#5744e6;cursor:pointer";
+		const arrow = this._presetIcon(button.ownerDocument, "M5 9l7 7 7-7", 15);
+		toggle.appendChild(arrow);
 		const hint = create("small");
 		hint.id = "deepread-note-style-hint-" + ++this._noteStyleHintID;
 		hint.style.cssText = "font:12px/1.45 system-ui;opacity:.76;overflow-wrap:anywhere;min-width:0;" +
-			(button.classList.contains("btn-link") ? "flex:none;margin-top:-5px" : "order:1;flex:0 0 100%");
+			(floating ? "flex:none;margin-top:-5px" : "order:1;flex:0 0 100%");
 		const status = create("span"), path = create("span"), key = create("code");
 		status.setAttribute("role", "status");
 		path.style.cssText = "display:block;margin-top:3px;font-size:11px";
@@ -1859,8 +1867,22 @@ DeepRead = {
 		key.style.cssText = "display:block;font-size:11px;user-select:all;cursor:text";
 		key.textContent = "extensions.zotero.note.css";
 		hint.append(status, path, key);
-		button.after(hint);
+		button.before(group);
+		group.append(button, toggle);
+		group.after(hint);
+		button._noteStyleHint = hint;
 		button.setAttribute("aria-describedby", hint.id);
+		toggle.setAttribute("aria-controls", hint.id);
+		const expand = open => {
+			hint.hidden = !open;
+			toggle.setAttribute("aria-expanded", String(open));
+			toggle.title = this._locale === "zh" ? (open ? "收起笔记样式说明" : "展开笔记样式说明")
+				: (open ? "Hide note style details" : "Show note style details");
+			toggle.setAttribute("aria-label", toggle.title);
+			arrow.style.transform = open ? "rotate(180deg)" : "";
+		};
+		expand(false);
+		toggle.onclick = () => expand(hint.hidden);
 		this._paintNoteStyle(button);
 		button.onclick = async () => {
 			if (button.disabled) return;
@@ -1875,6 +1897,7 @@ DeepRead = {
 				}
 			} catch (error) {
 				this._paintNoteStyle(button, "error");
+				expand(true);
 				button.title = error.message;
 				this.log("Note style: " + error.message);
 			} finally { button.disabled = false; }
@@ -1939,6 +1962,7 @@ DeepRead = {
 			.deepread-preset-editor [role=status] { font-size:11px;overflow-wrap:anywhere }
 			.deepread-preset-links button:hover { text-decoration:underline }
 			.deepread-preset-links button:is(:hover,:focus-visible) svg { background:#efedff;border-radius:3px }
+			button[data-act="note-style-details"]:is(:hover,:focus-visible) { background:#efedff !important }
 		`;
 		bar.className = "dr-actions";
 		heading.textContent = sidebar ? t("浮窗预设", "Chat presets") : t("阅读预设", "Reading presets");
@@ -2310,15 +2334,15 @@ DeepRead = {
 
 	openPreferencePane() {
 		try {
-			const win = Zotero.getMainWindow();
-			if (win && win.ZoteroPane && win.ZoteroPane.openPreferences) {
-				win.ZoteroPane.openPreferences("deepread@zotero.org");
-				return;
+			const paneID = this.preferencePaneID ||
+				Zotero.PreferencePanes?.pluginPanes?.find(pane => pane.pluginID === this.id)?.id;
+			if (!paneID) throw new Error("DeepRead preference pane not registered");
+			if (typeof Zotero.Utilities?.Internal?.openPreferences === "function") {
+				return Zotero.Utilities.Internal.openPreferences(paneID);
 			}
-		} catch (e) { /* ignore */ }
-		try {
-			Zotero.Utilities.Internal.openPreferences("deepread@zotero.org");
-		} catch (e2) {
+			return Zotero.getMainWindow().ZoteroPane.openPreferences(paneID);
+		} catch (error) {
+			this.log("Opening DeepRead settings failed: " + error.message);
 			this.showAlert("DeepRead", this._locale === "zh"
 				? "请打开：编辑 → 设置 → DeepRead"
 				: "Open Edit → Settings → DeepRead");

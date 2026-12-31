@@ -159,7 +159,7 @@
 				return b;
 			};
 			const minBtn = mkTool("min", "–", this._t("缩到最小", "Minimize to the logo"));
-			const setBtn = mkTool("settings", "", this._t("设置", "Settings"));
+			const setBtn = mkTool("settings", "", this._t("打开 DeepRead 设置", "Open DeepRead settings"));
 			setBtn.appendChild(iconNode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:middle"><path d="M3 6h3m5 0h6M3 14h7m5 0h2"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="12.5" cy="14" r="2.5"/></svg>'));
 			tools.appendChild(setBtn);
 			tools.appendChild(minBtn);

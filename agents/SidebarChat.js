@@ -412,7 +412,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 .btn-ghost:hover { background: #f4f4f5; }
 .btn-primary { background: #5744e6; color: #fff; border-color: #5744e6; }
 .btn:disabled { opacity: .45; cursor: default; }
-.btn-link { flex:none;border:none;background:none;padding:4px 0 0;font:inherit;color:#5744e6;cursor:pointer;text-align:left; }
+.btn-link { display:inline-flex;align-items:center;align-self:flex-start;flex:none;min-height:22px;max-width:100%;box-sizing:border-box;appearance:none;margin:0;padding:0;border:0;background:none;font:inherit;color:#5744e6;cursor:pointer;text-align:start; }
 .btn-link:hover { text-decoration:underline; }
 .iconbtn { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 6px; }
 .iconbtn svg { display: block; }
