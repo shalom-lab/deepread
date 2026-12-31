@@ -10,6 +10,11 @@ from urllib.parse import urldefrag, urljoin
 BASE = "https://shalom-lab.github.io/deepread/"
 PAGES = {"index.html", "zh-CN/index.html", "en/article.html", "zh-CN/article.html"}
 PUBLIC = PAGES | {".nojekyll", "app.js", "logo.svg", "style.css"}
+PUBLIC.update(f"fonts/{name}" for name in (
+    "dm-sans-latin-wght-normal.woff2", "newsreader-latin-standard-normal.woff2",
+    "newsreader-latin-standard-italic.woff2", "noto-serif-sc-headings.woff2",
+    "dm-sans-OFL.txt", "newsreader-OFL.txt", "noto-serif-sc-OFL.txt",
+))
 for lang in ("en", "zh-CN"):
     PUBLIC.update(f"{lang}/{name}" for name in (
         "captions.vtt", "demo.mp4", "preview.mp4", "narration.txt",

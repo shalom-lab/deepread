@@ -1,54 +1,63 @@
-<p align="center"><img src="images/logo.svg" width="72" alt="DeepRead" /></p>
+<h1 align="center"><img src="images/logo.svg" width="48" height="48" alt=""><br>DeepRead for Zotero</h1>
 
-# DeepRead for Zotero
+<p align="center"><strong>AI 陪你精读科研论文</strong></p>
 
-[English](README.md) · [简体中文](README_zh.md) · [官网](https://shalom-lab.github.io/deepread/zh-CN/) · [下载插件](https://github.com/shalom-lab/deepread/releases/latest) · [实操案例](launch-kit/v0.12.31/site/zh-CN/article.md) · [视频演示](https://shalom-lab.github.io/deepread/zh-CN/#video)
+<p align="center">
+  <a href="https://github.com/shalom-lab/deepread/releases/latest"><strong>下载插件</strong></a> ·
+  <a href="https://shalom-lab.github.io/deepread/zh-CN/">官网</a> ·
+  <a href="https://shalom-lab.github.io/deepread/zh-CN/#video">视频演示</a> ·
+  <a href="#mcp">MCP</a> ·
+  <a href="README.md">English</a>
+</p>
 
-**在 Zotero 里用 AI 读懂科研论文。** 打开一篇 PDF，在阅读侧栏提问、追问研究方法和结果，核对原文后把回答存成笔记。整理文献时，打开浮窗核对批量修改建议。
+在 Zotero 里对照 PDF 追问研究方法，读懂图表里的数字，把核实过的回答存为笔记。读完一批论文后，用浮窗整理文献，或通过 MCP 连接常用的 AI 助手。
 
-![在 Zotero 阅读侧栏核对一项流感试验的研究设计](launch-kit/v0.12.31/site/zh-CN/reader.png)
+[![Zotero 中的论文和阅读侧栏，示例回答区分了参与者和随机化单位](launch-kit/v0.12.31/site/zh-CN/reader.png)](launch-kit/v0.12.31/site/zh-CN/reader.png)
 
-图示来自 Windows 上的 Zotero 10.0.8 和 DeepRead v0.12.31。论文为 [Aiello 等，PLOS ONE，2012](https://doi.org/10.1371/journal.pone.0029744)（CC BY），回答为根据原文编写的演示内容。
+*每篇文献单独保存对话，切回来就能接着问。* [放大侧栏](launch-kit/v0.12.31/site/zh-CN/answer.png) · [完整案例](launch-kit/v0.12.31/site/zh-CN/article.md)
 
-## 从一张结果表开始
-
-1. 打开论文，核对标题和要发送的附件。在阅读侧栏问「这项试验按个人还是按住宿单元随机分组？请给出页码。」
-2. 接着问「表 4 的调整后率比 0.57 怎么解释？请结合置信区间说明。」对照 PDF 第 6 页核实。
-3. 勾选核实过的回答，点击「存为笔记」。常问的问题可以存为预设。星标设默认，图钉添加快捷标签。点标签会直接发送。
-
-## 功能概览
-
-- **阅读侧栏**　支持中英文界面和按文献保存的对话。支持 PDF 和 Word 附件，实际文件能力取决于服务商与模型。
-- **浮窗整理**　选中文献后在浮窗提出整理要求。检查附件改名等变更，只执行你勾选的项目。输入 `/tools` 可查看当前工具。
-- **复制文件**　右键选择 DeepRead → 复制文件。选中的笔记会导出为临时 Markdown 文件，选中文献只取本地附件。Windows 支持混选和批量复制。
-- **双语预设**　单篇阅读与浮窗各有自己的预设、默认项和固定顺序。
-- **阅读笔记**　内置深度阅读预设有回答时，笔记直接展示回答，自定义问题以引用格式保留。
-- 🎨 **笔记样式**　在浮窗或阅读侧栏的设置中一键应用或移除，已打开的笔记即时刷新。
-- **整理核对**　[查看浮窗示例](launch-kit/v0.12.31/site/zh-CN/organize.png)。示例方案演示改名审核，未实际执行。
-- 📖 **PDF 阅读器上下文感知** *(v0.4.0)*：当 Zotero 内置阅读器中打开了某个 PDF，DeepRead 会**自动切换对话上下文**到该 PDF，无论侧边栏选中的是什么条目。标题栏会显示绿色 `📖 阅读器` 标记作为确认。
-- 📋 **一键复制消息** *(v0.4.0)*：每条对话消息右上角都有 📋 复制图标，点击即可将内容写入剪贴板，并弹出中英双语成功提示。
+图示来自 Windows 上的 Zotero 10.0.8 与 DeepRead v0.12.31。回答依据 [Aiello 等的论文](https://doi.org/10.1371/journal.pone.0029744)（CC BY）编写，供演示使用。
 
 ## 🛠️ 快速开始
 
-1. 从 [GitHub Releases](https://github.com/shalom-lab/deepread/releases) 下载最新的 `.xpi` 插件文件。
+1. 从 [GitHub Releases](https://github.com/shalom-lab/deepread/releases/latest) 下载最新的 `.xpi` 插件文件。
 2. 打开 Zotero 的「工具 → 插件」，点击齿轮，选择从文件安装。按提示重启。
 3. 在 Zotero 设置的 DeepRead 页面配置 Gemini、OpenAI 或 DeepSeek 的 API Key，并选择模型。Gemini 密钥可从 [Google AI Studio](https://aistudio.google.com/) 获取。
 4. 阅读单篇论文无需启用 MCP。插件清单声明最低版本为 Zotero 7.0。实测环境见上方图注。
 
+**无需密钥也能检查安装。** 打开 DeepRead 浮窗，输入 `/tools`。看到按来源分组的工具清单，就说明浮窗已经可用。
+
+## 从一张结果表开始
+
+打开[这篇开放获取的流感试验](https://doi.org/10.1371/journal.pone.0029744)的 PDF，在阅读侧栏核对附件。确认允许发送后，试着问下面这个问题。
+
+> 这项试验是按人还是按住宿单元随机分组？请区分参与人数和随机化单位数，并标明页码。
+
+对照 PDF 第 2 页，确认 **1,178 名参与者，37 个住宿单元随机分组**。再追问表 4 的调整后率比 0.57，对照第 6 页的置信区间。勾选核实过的回答，点「存为笔记」，在原文献下查看子笔记。
+
+## 功能概览
+
+| 你要做的事 | 在 DeepRead 里怎么做 |
+| --- | --- |
+| 逐篇提取研究信息 | 把研究设计、样本量和主要结局写进同一条预设。用图钉固定后逐篇点击发送，星标设默认项。 |
+| 在别的电脑上接着问 | 开启自动阅读笔记，等 Zotero 同步子笔记。另一台电脑打开同一条目便能恢复对话。[同步条件](#对话与上下文) |
+| 核对图表和高亮 | 在浮窗指定已打开 PDF 的页码，获取该页文字或页图。列出标注后可跳回原处。页图需要支持图像的模型。 |
+| 清理题录和附件 | 有 DOI 或 PMID 时可用 Crossref 或 PubMed 核对题名。[预览改名方案](launch-kit/v0.12.31/site/zh-CN/organize.png)，只执行勾选的改动。合并重复项前可比较记录、指定主条目。 |
+| 带着笔记去写作 | 右键选择「DeepRead → 复制文件」。Windows 可混选本地 PDF 和笔记，笔记变成临时 Markdown 文件。其他系统一次复制一个文件。 |
+| 准备引文和书目 | 让浮窗用已安装的 CSL 样式生成引文，或导入、导出 RIS 和 BibTeX。 |
+| 连接外部助手 | [双向 MCP](#mcp) 可让浮窗调用外部工具，也可让本机助手在你审核后修改文库。 |
+
+浮窗默认有 30 个内置工具。[复制示例提问](https://shalom-lab.github.io/deepread/zh-CN/#tasks) · [工具与操作对照](plan.md#v0120-工具对照) · [实机测试范围](docs/tool-compatibility.md)
+
 ## 📖 使用指南
 
 ### 自动 PDF 提取策略
-插件会根据当前状态智能判断分析范围（优先级从高到低）：
-- **阅读器中打开了 PDF**：自动使用**正在阅读的 PDF** 作为对话上下文 *(v0.4.0+)*。
-- **选中单条 PDF**：精确分析当前文件。
-- **选中主文献条目**：自动打包所有子级 PDF 附件（如正文 + 附录）联合分析。
-- **无 PDF 附件**：自动降级为基于"标题 + 摘要"进行纯文本对话。
+
+阅读器默认勾选当前 PDF。选中父条目时默认勾选支持的附件，选中单个附件时默认只勾选该文件。发送前可以取消勾选，全部取消时只用题名和摘要等文本信息。PDF 和 Word 的实际支持取决于服务商和模型。
 
 ### 会话管理
-- **执行预设**：在下拉列表中选择预设（如"深度阅读"），点击"执行"即可一键开始。
-- **自由对话**：在底部输入框输入任何问题。
-- **复制消息**：点击消息气泡上的 📋 图标，一键复制消息内容到剪贴板。
-- **保存结果**　勾选消息后点「存为笔记」。要分享笔记文件，在文献列表中右键笔记，选择「DeepRead → 复制文件」。
+
+阅读侧栏和浮窗各自保存预设和固定顺序。点「填入」先修改，点快捷标签直接发送。消息栏可复制单条回答。只选择父条目来复制文件时，仅收集本地附件，要导出笔记请明确选中它。
 
 ### 🎨 笔记样式
 
@@ -67,6 +76,10 @@
 已有对话和笔记开头一致时，只补齐笔记中新增的消息。两边分别编辑的内容会各自保留。已清空的本地对话、手动「存为笔记」的副本和浮窗会话不自动导入。旧笔记没有记录模型名称，恢复时仅显示问答。
 
 等待回复时可以切换文献或 PDF 标签页。阅读侧栏会显示后台处理的文献数量，鼠标悬停可查看标题。切回原文献可查看已用时间或回复。若未收到回复，点「重试」即可重新发送同一问题。
+
+## MCP
+
+在「设置 → DeepRead → MCP 工具」中，两种连接方向可以单独开启。阅读单篇论文和使用内置工具都无需连接 MCP。
 
 ### 浮窗工具与外接 MCP
 
@@ -117,16 +130,28 @@
 - 升级后首次打开时，插件在同一个事务内导入旧 JSON 并核对记录。旧文件保留在原处，迁移成功后，后续读写使用 SQLite。
 
 ### 2. 存入时机
-插件采用**即时持久化**策略，确保数据安全：
+提问和回复分别保存。
 - **发送时存入**：当你点击“发送”或“执行预设”时，用户的问题会立即追加入历史并写入磁盘。
 - **回复时存入**：当 AI 完成回答并渲染到 UI 后，回复内容（包含模型信息）会再次触发写入磁盘。
 
 ### 3. UI 实时同步
-DeepRead 支持**跨窗口实时同步**：
+同一篇文献在不同窗口共享对话。
 - 如果你同时打开了主界面的侧边栏和独立的 PDF 阅读器窗口，在一个窗口中进行的对话操作（发送、等待、接收回复）会通过 `data-top-item-id` 标签实时同步映射到所有相关窗口的 UI 上，无需手动刷新。
 
 
 ---
+
+## 从源码构建
+
+在仓库根目录使用 Node.js 22。安装插件的用户可以跳过此步骤。
+
+```sh
+npm install
+node --test tests/*.test.cjs
+npm run build
+```
+
+生成的 `deepread-v<版本号>.xpi` 位于仓库根目录。
 
 ## 💻 开发者 API：无头自动化模式 (Headless / Action Tags)
 
@@ -146,10 +171,10 @@ return output;
 ```
 
 ### 示例 2: 批量静默总结 (自动建笔记)
-框选多篇文献，使用默认预设（预设 [0]）对所有带附件的条目批量发问，并自动生成下级笔记。
+示例用第一条预设向模型发送题名、摘要等信息，保存到阅读历史。要附带文件，请将允许发送的附件 ID 数组作为第五个参数传入。额外创建子笔记的代码默认注释。
 
 ```javascript
-// 简单的延时函数，防止触发免费 API (如 15 RPM) 的速率限制
+// 请按所用服务商的频率限制调整间隔。
 const sleep = ms => new Promise(r => Zotero.setTimeout(r, ms));
 
 let items = ZoteroPane.getSelectedItems();
@@ -173,7 +198,7 @@ for (let item of items) {
         // note.parentID = item.id;
         // await note.saveTx();
 
-        // 每次跑完强制休息 5 秒钟 (60秒内最多跑12次)，严守 15 RPM 限制
+        // 每次成功后间隔 5 秒。
         await sleep(5000);
     } catch (e) {
         Zotero.warn("文章 《" + item.getField("title") + "》 出错: " + e.message);
@@ -236,6 +261,8 @@ return "未发现符合条件的孤立记录。";
 ---
 
 ## 📋 更新日志
+
+[近期版本与安装包](https://github.com/shalom-lab/deepread/releases) · 下方保留早期版本记录。
 
 ### v0.7.3
 - 🚜 **移除单开模式**：由于 Zotero 对该特性的底层支持并不完善，现已将其移除，以保证核心功能的稳定性。

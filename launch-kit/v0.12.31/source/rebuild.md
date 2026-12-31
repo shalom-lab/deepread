@@ -8,3 +8,19 @@
 4. 运行 `node source/render.cjs` 渲染镜头和宣传图，再执行 `node source/video.cjs` 合成带字幕成片、短预览、独立语音和字幕。镜头来自实机截图，采用逐步讲解形式，未添加音乐。无声母版位于 build 下对应语言目录。
 5. 修改文章用 site 下各语言的 article.md。运行 `node source/pages.cjs` 重建页面，`node source/verify.cjs` 测试页面和帖子，`node source/verify-media.cjs` 核对视频、字幕和图片。需要不同域名时先设置环境变量 SITE_URL，值以斜杠结尾。
 6. 更新片长后先同步 index.html、index.md 和渠道章节时间，再用 `python source/package.py` 重建并校验三份交付包。网站使用 https://shalom-lab.github.io/deepread/ 。获准发布时只提交公开文件。master 分支的 GitHub Actions 按 .github/scripts/pages.py 中的清单校验并部署最新版本站点。
+
+## 单独维护产品页
+
+官网沿用 v0.12.31 的双语演示素材。发布版本由 `source/pages.cjs` 中的 `release` 标明，下载入口指向最新正式版。只修改产品页时，重建 HTML 并运行页面测试即可，无需重新录制或合成媒体。
+
+网站从 `site/fonts/` 加载字体及其 OFL 许可。英文标题用 Newsreader，界面文字用 DM Sans，中文标题用 Noto Serif SC 的 700 字重子集。修改中文标题后，可在当前目录用以下命令刷新字库。已提交的字体可直接用于静态部署。
+
+```sh
+npm install --prefix ../../build/site-fonts --ignore-scripts @fontsource/noto-serif-sc@6.0.2
+python -m pip install fonttools brotli
+node source/pages.cjs
+python -c "from pathlib import Path; import re; Path('build').mkdir(exist_ok=True); Path('build/headings.txt').write_text(''.join(''.join(re.findall(r'<h[12].*?</h[12]>|<span class=.margin.*?</span>', p.read_text(encoding='utf8'))) for p in Path('site/zh-CN').glob('*.html')),encoding='utf8')"
+python -m fontTools.subset ../../build/site-fonts/node_modules/@fontsource/noto-serif-sc/files/noto-serif-sc-chinese-simplified-700-normal.woff2 --text-file=build/headings.txt --flavor=woff2 --output-file=site/fonts/noto-serif-sc-headings.woff2
+```
+
+从仓库根目录运行 `python .github/scripts/pages.py build/preview/deepread`，输出目录须为新目录。再运行 `python -m http.server 8080 --bind 127.0.0.1 --directory build/preview`，访问 `http://127.0.0.1:8080/deepread/` 或 `http://127.0.0.1:8080/deepread/zh-CN/`。

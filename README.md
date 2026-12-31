@@ -1,67 +1,63 @@
-<p align="center"><img src="images/logo.svg" width="72" alt="DeepRead" /></p>
+<h1 align="center"><img src="images/logo.svg" width="48" height="48" alt=""><br>DeepRead for Zotero</h1>
 
-# DeepRead for Zotero
+<p align="center"><strong>Read research papers with AI</strong></p>
 
-[English](README.md) · [简体中文](README_zh.md) · [Website](https://shalom-lab.github.io/deepread/) · [Download XPI](https://github.com/shalom-lab/deepread/releases/latest) · [Read the case study](launch-kit/v0.12.31/site/en/article.md) · [Watch the demo](https://shalom-lab.github.io/deepread/#video)
+<p align="center">
+  <a href="https://github.com/shalom-lab/deepread/releases/latest"><strong>Download</strong></a> ·
+  <a href="https://shalom-lab.github.io/deepread/">Website</a> ·
+  <a href="https://shalom-lab.github.io/deepread/#video">Demo</a> ·
+  <a href="#mcp">MCP</a> ·
+  <a href="README_zh.md">简体中文</a>
+</p>
 
-**Use AI to understand research papers in Zotero.** Ask questions beside a PDF, follow up on methods and results, and save verified answers as notes. Use the floating panel to review proposed changes to your library.
+Ask about the methods, interpret tables and save verified answers as notes beside your PDF in Zotero. Organize your library in the floating panel or connect your AI assistant through MCP.
 
-![Checking a trial design in the Zotero reading panel](launch-kit/v0.12.31/site/en/reader.png)
+[![A Zotero PDF and a sample reply distinguishing participants from units of randomization](launch-kit/v0.12.31/site/en/reader.png)](launch-kit/v0.12.31/site/en/reader.png)
 
-Captured with DeepRead v0.12.31 in Zotero 10.0.8 on Windows. The paper is [Aiello et al., PLOS ONE, 2012](https://doi.org/10.1371/journal.pone.0029744) (CC BY). The response was prepared from the article for this demonstration.
+*Each paper keeps its own conversation. Come back and pick up where you left off.* [View sidebar](launch-kit/v0.12.31/site/en/answer.png) · [Full case study](launch-kit/v0.12.31/site/en/article.md)
 
-## Start with a results table
-
-1. Open a paper and check the selected files. Ask whether the trial randomized people or residence houses and request a page reference.
-2. Ask how to interpret the adjusted rate ratio of 0.57 in Table 4. Check the confidence interval on page six.
-3. Select the verified answers and choose **Save to Note**. Save recurring questions as presets. The star sets a default, while the pin adds a shortcut that sends immediately.
-
-## Features
-
-- **Reading panel.** Chinese and English interfaces with conversations grouped by paper. PDF and Word support depends on your provider and model.
-- **Floating panel.** Select records and request changes such as attachment renames. Review the proposal and apply the rows you choose. Type `/tools` to see available tools.
-- **Copy files.** Right-click and choose DeepRead → Copy Files. Selected notes become temporary Markdown files. Selecting a paper includes only its local attachments. Windows supports mixed and multiple files.
-- **Presets.** Reading and floating chat have separate presets, defaults and pin order.
-- **Reading notes.** Notes open with the answer to the built-in Deep Read prompt. Custom questions appear as quotes.
-- 🎨 **Note style.** Apply or remove the style in the reading or floating panel settings. Open notes refresh immediately.
-- **Floating Zotero tools** (v0.12). Type `/tools` in the floating chat to see enabled tools for library search, organization, tags, collections, notes, citations, PDF reading, annotations, import/export, sync and statistics. The default installation provides 30 chat tools. Ask “Is Better BibTeX installed and active?” or “Can I edit attachments in this library?” to query the environment with `deepread_zotero_info`. Review the proposed changes and choose the rows to apply. You can inspect and test each tool under Zotero Settings → DeepRead.
-- **External MCP access.** Enable the optional export in DeepRead settings to share enabled tools through the Zotero MCP plugin. An external client submits a proposed write with `deepread_apply_plan`. The Zotero user selects or cancels the changes locally, and the client checks `deepread_plan_result` for the receipt.
-- The floating chat offers tools for the current task. Organizing selected attachments starts with four tools. Rewriting pasted text can use zero tools, while a request to save the result as a note also offers note tools and asks for approval before saving.
-- 📖 **PDF Reader Context Detection** *(v0.4.0)*: When a PDF is open in Zotero's built-in reader, DeepRead **automatically switches context** to that PDF — regardless of which item is selected in the library. A green `📖 Reader` badge confirms the active context.
-- 📋 **One-click Copy** *(v0.4.0)*: Each chat message has a **copy icon** (📋) for instant clipboard access, with a bilingual success notification.
+Captured with DeepRead v0.12.31 in Zotero 10.0.8 on Windows. The example answer was prepared from [Aiello et al.](https://doi.org/10.1371/journal.pone.0029744) (CC BY).
 
 ## 🛠️ Quick Start
 
-1. Download the latest `.xpi` from [GitHub Releases](https://github.com/shalom-lab/deepread/releases).
+1. Download the latest `.xpi` from [GitHub Releases](https://github.com/shalom-lab/deepread/releases/latest).
 2. Open Zotero’s plugin manager under Tools. Use the gear menu to install from file. Restart if prompted.
 3. In Zotero settings, open DeepRead and configure an API key for Gemini, OpenAI or DeepSeek. Select your model. For Gemini, see [Google AI Studio](https://aistudio.google.com/).
 4. Reading a paper works without MCP. The manifest declares a minimum Zotero version of 7.0. See the screenshot caption for the tested environment.
 
+**Check your installation without a key.** Open the floating panel and enter `/tools`. A list of tools grouped by source confirms that the panel is ready.
+
+## Start with a results table
+
+Open the PDF of [this open-access influenza trial](https://doi.org/10.1371/journal.pone.0029744) and check the selected attachment. Confirm you can send it to your provider, then try this question.
+
+> Did the trial randomize individuals or residence houses? Give the number of participants, the number of units randomized and the page reference.
+
+Check page 2 for **1,178 participants and 37 randomized residence houses**. Ask about the adjusted rate ratio of 0.57 in Table 4 and verify its confidence interval on page 6. Select the answers you checked, click **Save to Note** and look for a child note under the paper.
+
+## Features
+
+| Task | How to do it |
+| --- | --- |
+| Extract the same fields across papers | Save study design, sample size and outcome as one prompt. Pin it for one-click sending or star it as the default. |
+| Continue on another computer | Enable automatic reading notes. After Zotero syncs the child note, reopen the item to [restore the conversation](#conversation-history). |
+| Check figures and highlights | Use floating chat to read a page of an open PDF, list annotations or jump to a highlight. Page images require a compatible model. |
+| Clean up records and files | Check titles against Crossref or PubMed using a DOI or PMID. [Review filenames](launch-kit/v0.12.31/site/en/organize.png) before applying selected changes. Compare duplicates and choose the primary item before merging. |
+| Take notes into writing | Right-click and select **DeepRead → Copy Files**. On Windows, copy local PDFs and selected notes together. Notes become temporary Markdown files. Other platforms copy one file at a time. |
+| Prepare references | Use an installed CSL style for in-text citations and bibliographies, or import and export RIS and BibTeX. |
+| Connect an assistant | [MCP](#mcp) lets floating chat use external services or lets another assistant propose edits for local review. |
+
+Floating chat includes 30 built-in tools by default. [Try the prompts](https://shalom-lab.github.io/deepread/#tasks) · [Tool list](plan.md#v0120-工具对照) · [Tested configurations](docs/tool-compatibility.md)
+
 ## 📖 Usage Guide
 
-### Use external tools in DeepRead
-
-In **Settings → DeepRead → MCP Tools**, expand **Configure external services (JSON)**. Use the Streamable HTTP URL supplied by each service, save the configuration and enable **Use external tools in DeepRead**. This lets floating chat call those services. Tool sharing is independent.
-
-### Connect an MCP client to DeepRead
-
-1. Keep Zotero running. In **Settings → Zotero MCP Plugin**, enable the server. Install the [Zotero MCP plugin](https://github.com/cookjohn/zotero-mcp/releases/latest) if that settings pane is missing.
-2. In **Settings → DeepRead → MCP Tools**, enable **Share DeepRead tools with other apps**. Use **Copy URL** to copy the current local address. **Use external tools in DeepRead** can stay off.
-3. Expand **Connection request for your AI assistant**, copy the request, and paste it into an MCP-capable assistant on this computer. With the default port it reads “Please connect to my local DeepRead MCP service at `http://127.0.0.1:23120/mcp` using Streamable HTTP and list the tools whose names start with `deepread_`.”
-4. If the client requires manual setup, select **Streamable HTTP** in its MCP settings and enter the local client URL. Refresh the tool list and look for names starting with `deepread_` to verify the connection.
-
 ### Automatic PDF Packing
-The plugin intelligently detects the scope based on your selection:
-- **PDF Reader open**: Uses the **currently reading PDF** as context automatically *(v0.4.0+)*.
-- **Selected a single PDF**: Precisely analyzes that specific file.
-- **Selected a parent Item**: Automatically bundles all child PDF attachments (e.g., Main text + Supplementary materials) for joint analysis.
-- **No PDF attachments**: Falling back to context-aware text analysis (Title + Abstract).
+
+The reader selects the open PDF by default. Selecting a parent item checks supported attachments, while selecting a single attachment checks just that file. Uncheck all files to use item text such as the title and abstract. PDF and Word support depends on your provider and model.
 
 ### Interaction
-- **Run Presets**: Select a preset from the dropdown (e.g., "Deep Read") and click **Run**.
-- **Freeform Chat**: Type any question in the bottom input box.
-- **Copy Message**: Click the 📋 icon on any message bubble to copy its content to clipboard.
-- **Save results.** Select messages and click **Save to Note**. To share a note, right-click it in the library and choose **DeepRead → Copy Files**.
+
+The reading and floating panels keep separate presets and pin orders. Fill inserts text for editing, while a pinned shortcut sends immediately. Use the copy icon on a message to copy its text. Copying a parent item collects only local attachments, so select notes explicitly to export them.
 
 ### 🎨 Note style
 
@@ -81,9 +77,40 @@ DeepRead appends missing messages when the note extends the local chat. If the h
 
 You can switch papers or PDF tabs while waiting for a reply. Hover over the background count in the reading panel to see which papers are still active. Return to the original paper to see the elapsed time or the reply. If the request fails, select **Retry** to send the same question again.
 
+## MCP
+
+The two switches in **Settings → DeepRead → MCP Tools** are independent. Reading a paper and using built-in tools work without MCP.
+
+### Use external tools in DeepRead
+
+In **Settings → DeepRead → MCP Tools**, expand **Configure external services (JSON)**. Use the Streamable HTTP URL supplied by each service, save the configuration and enable **Use external tools in DeepRead**. This lets floating chat call those services. Tool sharing is independent.
+
+### Connect an MCP client to DeepRead
+
+1. Keep Zotero running. In **Settings → Zotero MCP Plugin**, enable the server. Install the [Zotero MCP plugin](https://github.com/cookjohn/zotero-mcp/releases/latest) if that settings pane is missing.
+2. In **Settings → DeepRead → MCP Tools**, enable **Share DeepRead tools with other apps**. Use **Copy URL** to copy the current local address. **Use external tools in DeepRead** can stay off.
+3. Expand **Connection request for your AI assistant**, copy the request, and paste it into an MCP-capable assistant on this computer. With the default port it reads “Please connect to my local DeepRead MCP service at `http://127.0.0.1:23120/mcp` using Streamable HTTP and list the tools whose names start with `deepread_`.”
+4. If the client requires manual setup, select **Streamable HTTP** in its MCP settings and enter the local client URL. Refresh the tool list and look for names starting with `deepread_` to verify the connection.
+
+For example, ask your assistant to find papers with a particular tag. For edits, DeepRead returns a single-use plan valid for five minutes. The client calls `deepread_apply_plan`, you review the requested rows in Zotero, and the client retrieves a receipt with `deepread_plan_result`. The receipt remains available for five minutes after completion.
+
+Floating chat offers tools according to the task. A request to rewrite text may use no tools. Saving that text as a note requires review. Inspect or disable individual tools in **Settings → DeepRead → MCP Tools**.
+
 ## 🔐 Data & Privacy
 
 DeepRead stores chats and presets locally in `deepread.sqlite`. Your configured model provider receives questions, relevant context and selected files. External tools can also send arguments to their services. Check file permissions, institutional requirements and provider policies before sending sensitive or unpublished material.
+
+## Build from source
+
+Run these commands from the repository root with Node.js 22. Skip this section if you use the release XPI.
+
+```sh
+npm install
+node --test tests/*.test.cjs
+npm run build
+```
+
+The build writes `deepread-v<version>.xpi` to the repository root.
 
 ## 💻 Developer API: Headless Automation Mode
 
@@ -103,10 +130,10 @@ return output;
 ```
 
 ### Example 2: Batch Summarization (Auto-Creates Notes)
-Select multiple items in Zotero, and run this to automatically summarize all items with an attachment using Preset [0], subsequently auto-generating a Zotero Note for each:
+This example sends item text such as the title and abstract with the first preset and saves replies in reading history. To include files, pass the permitted attachment IDs as the fifth argument. The extra child note code is commented out by default.
 
 ```javascript
-// Simple sleep function to prevent hitting the free API rate limit (15 RPM)
+// Adjust the interval to your provider’s rate limits.
 const sleep = ms => new Promise(r => Zotero.setTimeout(r, ms));
 
 let items = ZoteroPane.getSelectedItems();
@@ -161,6 +188,8 @@ return output;
 ---
 
 ## 📋 Changelog
+
+[Recent releases](https://github.com/shalom-lab/deepread/releases) · Historical notes below.
 
 ### v0.7.3
 - 🚜 **Removed Single PDF Mode**: This feature has been removed due to unstable underlying support in Zotero, ensuring a more reliable core experience.

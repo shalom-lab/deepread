@@ -6,7 +6,7 @@ DeepRead puts an AI conversation beside the PDF in Zotero. You can ask about the
 
 ![The published paper next to the DeepRead conversation in Zotero](reader.png)
 
-*Figure 1. Captured in Zotero. The example answers were prepared from the published paper to demonstrate the interface. No live model was used.*
+*Figure 1. Captured in Zotero with DeepRead v0.12.31. The example answers were prepared from the published paper to demonstrate the interface. No live model was used.*
 
 ## Start with the study design
 
@@ -62,7 +62,7 @@ After reading, switch to the floating panel to organize your references. Select 
 
 *Figure 5. A sample review in the floating panel. No file was renamed in this demonstration.*
 
-[Download DeepRead v0.12.31](https://github.com/shalom-lab/deepread/releases/tag/v0.12.31), install the XPI from Zotero’s plugin manager, and configure Gemini, OpenAI or DeepSeek in DeepRead settings. File support and charges vary by provider and model. To start, choose one result you find hard to interpret and ask what the numbers in that row mean.
+[Download DeepRead](https://github.com/shalom-lab/deepread/releases/latest), install the XPI from Zotero’s plugin manager, and configure Gemini, OpenAI or DeepSeek in DeepRead settings. File support and charges vary by provider and model. To start, choose one result you find hard to interpret and ask what the numbers in that row mean.
 
 ---
 

@@ -6,7 +6,7 @@ DeepRead 把 AI 对话放进 Zotero 阅读侧栏。你可以一边看 PDF，一�
 
 ![真实论文与 DeepRead 阅读对话并排显示](reader.png)
 
-*图 1　Zotero 实机界面。示例回答由编辑依据论文整理，用于演示操作，未调用在线模型。*
+*图 1　Zotero 实机界面（DeepRead v0.12.31）。示例回答由编辑依据论文整理，用于演示操作，未调用在线模型。*
 
 ## 第一问，研究是怎样分组的？
 
@@ -62,7 +62,7 @@ DeepRead 把 AI 对话放进 Zotero 阅读侧栏。你可以一边看 PDF，一�
 
 *图 5　浮窗中的示例改名方案。本次演示没有执行改名。*
 
-从 [GitHub 下载 DeepRead v0.12.31](https://github.com/shalom-lab/deepread/releases/tag/v0.12.31)，在 Zotero 插件管理器中从文件安装 XPI，然后在 DeepRead 设置里配置 Gemini、OpenAI 或 DeepSeek。不同模型的附件支持和费用有所不同。第一次用，可以直接挑一张读不懂的结果表，问清一行数字的含义，再回到论文里查证。
+从 [GitHub 下载 DeepRead](https://github.com/shalom-lab/deepread/releases/latest)，在 Zotero 插件管理器中从文件安装 XPI，然后在 DeepRead 设置里配置 Gemini、OpenAI 或 DeepSeek。不同模型的附件支持和费用有所不同。第一次用，可以直接挑一张读不懂的结果表，问清一行数字的含义，再回到论文里查证。
 
 ---
 

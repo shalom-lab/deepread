@@ -1,35 +1,96 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeepRead · Read research papers in Zotero</title><meta name="description" content="Use AI to understand research papers in Zotero. Ask about methods and results, verify the source and save notes. Organize references in the floating panel."><link rel="canonical" href="https://shalom-lab.github.io/deepread/"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
- <meta property="og:title" content="DeepRead · Read research papers in Zotero">
-<meta property="og:description" content="Use AI to understand research papers in Zotero. Ask about methods and results, verify the source and save notes. Organize references in the floating panel.">
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepRead · AI reading and library tools for Zotero</title>
+<meta name="description" content="Ask AI about a PDF in Zotero, keep each conversation with its paper and save verified answers as notes. Review library changes and connect tools through MCP.">
+<link rel="canonical" href="https://shalom-lab.github.io/deepread/">
+<link rel="alternate" hreflang="en" href="https://shalom-lab.github.io/deepread/">
+<link rel="alternate" hreflang="zh-CN" href="https://shalom-lab.github.io/deepread/zh-CN/">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<meta property="og:title" content="DeepRead · AI reading and library tools for Zotero">
+<meta property="og:description" content="Ask AI about a PDF in Zotero, keep each conversation with its paper and save verified answers as notes. Review library changes and connect tools through MCP.">
 <meta property="og:image" content="https://shalom-lab.github.io/deepread/en/social.png">
 <meta property="og:url" content="https://shalom-lab.github.io/deepread/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="DeepRead · Read research papers in Zotero">
-<meta name="twitter:description" content="Use AI to understand research papers in Zotero. Ask about methods and results, verify the source and save notes. Organize references in the floating panel.">
+<meta name="twitter:title" content="DeepRead · AI reading and library tools for Zotero">
+<meta name="twitter:description" content="Ask AI about a PDF in Zotero, keep each conversation with its paper and save verified answers as notes. Review library changes and connect tools through MCP.">
 <meta name="twitter:image" content="https://shalom-lab.github.io/deepread/en/social.png">
- <script defer src="app.js"></script></head><body>
- <header class="wrap"><a class="logo" href="index.html"><img src="logo.svg" alt="">DeepRead<small>for Zotero</small></a>
- <nav><a href="index.html#study">Case study</a><a href="index.html#guide">Workflow</a><a href="index.html#video">Watch demo</a><a href="index.html#install">Get started</a></nav>
- <div class="tools"><a class="repo" href="https://github.com/shalom-lab/deepread">GitHub ↗</a><a hreflang="zh-CN" href="zh-CN/index.html">中文</a><button type="button" class="share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg><span>Share</span></button></div></header><main><div class="wrap">
- <div class="hero"><div><div class="kicker">Journal club　/　v0.12.31</div>
- <h1>Read papers<br><em>with AI.</em></h1>
- <p class="intro">Ask about study design and results beside your PDF in Zotero. Verify the answers, save notes, then organize your references in the floating panel.</p>
- <div class="btns"><a class="primary" href="https://github.com/shalom-lab/deepread/releases/tag/v0.12.31">Download XPI ↓</a><a href="#video">▷ Watch demo</a></div>
- <div class="small">Bring your own Gemini, OpenAI or DeepSeek API key.</div></div>
- <figure><div class="mat"><a href="en/reader.png"><img src="en/reader.png" width="2000" height="1200" style="height:auto" alt="The original trial and a sample response in the reading panel"></a></div>
- <figcaption><span>Fig. 01　Zotero interface · sample answer</span><a href="https://doi.org/10.1371/journal.pone.0029744">Aiello et al., 2012 ↗</a></figcaption></figure></div>
- <section id="study" class="study"><div><div class="kicker">01　/　PLOS ONE　·　2012</div>
- <h2>What did this influenza trial randomize?</h2><p>The abstract gives three counts in one sentence. Page two explains that assignment was by residence house, which could be just one floor or corridor.</p>
- <a href="en/article.html">Read the article →</a></div>
- <div class="stats"><div class="stat"><b>1,178</b>Participants</div><div class="stat"><b>37</b>Residence houses randomized</div><div class="stat"><b>5</b>Residence halls</div><figcaption><a href="https://doi.org/10.1371/journal.pone.0029744">Aiello et al. · PLOS ONE 7(1), e29744 · pp. 1–2</a></figcaption></div></section>
- <section id="guide" class="guide"><div><div class="kicker">02　/　Workflow</div><h2>From methods to results</h2><p>Choose a step to see it in Zotero.</p>
- <div class="steps"><button data-src="en/question.png" aria-pressed="true" aria-controls="shot"><span>01</span><strong>Ask beside the PDF<small>Check the attachment and ask AI what the trial randomized.</small></strong></button><button data-src="en/answer.png" aria-pressed="false" aria-controls="shot"><span>02</span><strong>Understand the study design<small>Compare the answer with page two. Distinguish participants from units of assignment.</small></strong></button><button data-src="en/follow.png" aria-pressed="false" aria-controls="shot"><span>03</span><strong>Follow up on the results<small>Ask about the adjusted rate ratio in Table 4. Specify the comparison and outcome.</small></strong></button><button data-src="en/result.png" aria-pressed="false" aria-controls="shot"><span>04</span><strong>Check the interpretation<small>On page six the 95% interval includes one. This comparison was not statistically significant.</small></strong></button><button data-src="en/note.png" aria-pressed="false" aria-controls="shot"><span>05</span><strong>Save the checked answers<small>Select the answers and save a child note under the article. This is the saved content.</small></strong></button></div></div>
- <figure><div class="mat"><img id="shot" src="en/question.png" alt="Ask beside the PDF"></div><figcaption id="caption" aria-live="polite">Check the attachment and ask AI what the trial randomized.</figcaption></figure></section></div>
- <div class="screen" id="video"><div class="wrap"><div><div class="kicker">03　/　Walkthrough</div><h2>From PDF to note</h2><p>Follow a real paper and a prepared response from the first prompt to a checked note. Narrated and captioned in English.</p><a download href="en/demo.mp4">Download video ↓</a>　<a href="en/narration.txt">Transcript</a></div>
- <video controls playsinline preload="metadata" poster="en/cover.png" src="en/demo.mp4"><track kind="captions" label="English" src="en/captions.vtt" srclang="en"></video></div></div>
- <section class="wrap guide"><div><div class="kicker">04　/　Floating panel</div><h2>After reading, organize your library</h2><p>Select records in your library. Ask DeepRead to propose filenames in the floating panel. Review each change and apply only the ones you select.</p><a href="en/organize.png">View the floating panel ↗</a></div><figure><div class="mat"><img src="en/organize.png" alt="File rename preview"></div><figcaption>Sample proposal. No changes were applied.</figcaption></figure></section>
- <section id="install" class="wrap install"><div><div class="kicker">05　/　Get started</div><h2>Install DeepRead</h2>
- <ol><li>Download the .xpi file from the release.</li><li>Use the gear menu in Zotero’s plugin manager to install from file.</li><li>Configure your provider and key in DeepRead settings, then open a PDF.</li></ol><a class="primary" href="https://github.com/shalom-lab/deepread/releases/tag/v0.12.31">DeepRead v0.12.31 ↗</a></div>
- <div><h3>Before you start</h3><details><summary>Where do my files go?</summary><p>Requests go to your configured provider. Only attach material you have permission to send, especially unpublished data.</p></details><details><summary>Do I need MCP?</summary><p>Single-paper reading works without MCP. Using external tools and sharing tools with other apps have separate settings.</p></details><details><summary>Which setup was tested?</summary><p>Captured in Zotero 10.0.8 on Windows. The manifest declares a 7.0 minimum. File handling and charges vary by provider and model.</p></details></div></section></main><footer class="wrap"><span class="credit">Article by Aiello et al., PLOS ONE 7(1), e29744 (2012), CC BY. Captured in an isolated library with a prepared sample response. <a href="https://doi.org/10.1371/journal.pone.0029744">DOI ↗</a></span><a href="https://github.com/shalom-lab/deepread/issues">Report an issue ↗</a></footer>
- <dialog aria-label="Share"><button type="button" class="close" aria-label="Close">×</button><h3>Share DeepRead</h3><a id="shareX" target="_blank" rel="noopener noreferrer">X / Twitter ↗</a><a id="shareLinked" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><button id="copy"></button><input readonly aria-label="URL"></dialog></body></html>
+<script src="app.js" defer></script></head>
+<body>
+<header class="wrap">
+  <a class="logo" href="index.html"><img src="logo.svg" width="36" height="36" alt="">DeepRead</a>
+  <nav><a href="#guide">Reading</a><a href="#tasks">Workflows</a><a href="#mcp">MCP</a><a href="#video">Demo</a><a href="#install">Installation</a></nav>
+  <div class="tools"><a href="https://github.com/shalom-lab/deepread" class="repo">GitHub ↗</a><a hreflang="zh-CN" href="zh-CN/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>中文</a>
+  <button type="button" class="share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg></button></div>
+</header>
+<main>
+<section class="hero">
+  <a class="edition" href="https://github.com/shalom-lab/deepread/releases/tag/v0.13.1">Zotero plugin <b>v0.13.1</b> ↗</a>
+  <h1>Read research papers <em>with AI<svg viewBox="0 0 320 18" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M2 14Q114 -8 311 7Q324 10 314 12Q136 4 8 18Q-1 18 2 14Z"/></svg></em></h1>
+  <p>Ask about the methods and make sense of tables beside your PDF in Zotero. <br>Check the answers against the paper and save them as a note.</p>
+  <div class="actions"><a class="primary" href="https://github.com/shalom-lab/deepread/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Get DeepRead</a><a class="secondary" href="#video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor" stroke="none"/></svg>Watch demo</a></div>
+  <small>Bring a Gemini, OpenAI or DeepSeek API key</small>
+  <figure class="showcase">
+    <span class="margin left" aria-hidden="true">Check the PDF<svg viewBox="0 0 85 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3C8 29 38 52 80 45m-14-9 15 9-13 10"/></svg></span>
+    <a class="preview" href="en/reader.png" title="Full screenshot"><img src="en/reader.png" width="2000" height="1200" fetchpriority="high" alt="A trial PDF in Zotero alongside the DeepRead answer about randomization"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></span></a>
+    <span class="margin right" aria-hidden="true">Ask here<svg viewBox="0 0 85 58" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3C8 29 38 52 80 45m-14-9 15 9-13 10"/></svg></span>
+    <figcaption><span>Each paper keeps its own conversation. Come back and pick up where you left off.</span><a href="en/answer.png">View the reading panel ↗</a></figcaption>
+  </figure>
+</section>
+<div class="wrap">
+<section id="guide" class="split reading">
+  <div id="study">
+    <div class="label">Reading example · PLOS ONE / 2012</div>
+    <h2>Who was randomized in this trial?</h2>
+    <div class="steps"><button aria-pressed="true" data-src="en/question.png" aria-controls="shot"><span>01</span><strong>Choose the PDF</strong><small>Check the files you want to send. Ask what the trial randomized and request a page reference.</small></button><button aria-pressed="false" data-src="en/answer.png" aria-controls="shot"><span>02</span><strong>Check the methods</strong><small>Turn to page 2. The trial enrolled 1,178 people and randomized 37 residence houses.</small></button><button aria-pressed="false" data-src="en/follow.png" aria-controls="shot"><span>03</span><strong>Ask a follow-up</strong><small>Ask about masks plus hand hygiene versus control in Table 4. Specify laboratory-confirmed influenza.</small></button><button aria-pressed="false" data-src="en/result.png" aria-controls="shot"><span>04</span><strong>Read the interval</strong><small>On page 6, the adjusted rate ratio is 0.57. The 95% interval of 0.26–1.24 includes 1, so the difference was not statistically significant.</small></button><button aria-pressed="false" data-src="en/note.png" aria-controls="shot"><span>05</span><strong>Keep the checked answers</strong><small>Select both answers and choose Save to Note. The design and result now sit together in a child note under the paper.</small></button></div>
+    <a class="text-link" href="en/article.html">Read the full case study <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+  </div>
+  <figure class="sheet"><a href="en/question.png"><img id="shot" width="828" height="1140" src="en/question.png" alt="Choose the PDF"></a><figcaption id="caption" aria-live="polite">Choose the PDF</figcaption></figure>
+</section>
+<section class="continuity">
+  <div class="label">Reading notes</div>
+  <h2>Pick up where you left off</h2>
+  <div class="columns"><div><h3>Switch papers</h3><p>The reading panel counts replies in progress. Return to a paper to see the elapsed time or the answer.</p></div><div><h3>Switch computers</h3><p>Enable automatic reading notes. Once Zotero syncs the child note, DeepRead can restore the conversation on another computer.</p></div><div><h3>Take notes into writing</h3><p>Apply or remove note styling in one click. On Windows, copy a PDF and a selected note together. The note becomes a Markdown file.</p></div></div>
+</section>
+<section id="tasks">
+  <div class="label">Prompts to try</div>
+  <h2>What are you working on?</h2>
+  <div class="workflows"><details name="workflow" open><summary>Literature review</summary><div><div><h3>Ask the same questions across papers</h3><p>Pin a preset above the reading panel input. Click it on the next paper to send the same question without losing your draft.</p><a class="text-link" href="en/tag.png">View screenshot ↗</a></div><blockquote><p>Extract study design, sample size, primary outcome and follow-up duration. Cite pages for each and mark missing fields as not reported.</p><button class="copy-prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></svg><span aria-live="polite">Copy prompt</span></button></blockquote></div></details><details name="workflow"><summary>Figures & tables</summary><div><div><h3>Inspect one page at a time</h3><p>Open a PDF in Zotero and specify a page in the floating panel. DeepRead can retrieve its text and send a page image to a compatible model.</p></div><blockquote><p>Read page 6 of the open PDF. List the outcomes, reference group and confidence intervals in Table 4 in their original order.</p><button class="copy-prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></svg><span aria-live="polite">Copy prompt</span></button></blockquote></div></details><details name="workflow"><summary>Annotations</summary><div><div><h3>Revisit the passages you marked</h3><p>Use the floating panel to list highlights and comments by page. Ask the reader to jump to a specific annotation when you need the surrounding text.</p></div><blockquote><p>List my highlights and comments in the open PDF in page order. Include annotation IDs.</p><button class="copy-prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></svg><span aria-live="polite">Copy prompt</span></button></blockquote></div></details><details name="workflow"><summary>Library cleanup</summary><div><div><h3>Review filenames before renaming</h3><p>Run Organize in the floating panel. A DOI or PMID lets DeepRead check the title with Crossref or PubMed. Compare the old and new names and approve individual changes.</p><a class="text-link" href="en/organize.png">View screenshot ↗</a></div><blockquote><p>Review the selected attachments. Distinguish main articles from supplements and show old and proposed filenames.</p><button class="copy-prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></svg><span aria-live="polite">Copy prompt</span></button></blockquote></div></details><details name="workflow"><summary>Duplicates</summary><div><div><h3>Compare records before merging</h3><p>Compare possible duplicates in the floating panel and choose the primary item. Once you approve the merge, the primary item inherits tags and child notes and the duplicate moves to the trash.</p></div><blockquote><p>Compare the DOI, title, authors, year and child notes of the two selected items. Do not merge them yet.</p><button class="copy-prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></svg><span aria-live="polite">Copy prompt</span></button></blockquote></div></details><details name="workflow"><summary>Writing</summary><div><div><h3>Format the references you selected</h3><p>Select items and use an installed CSL style for citations and a bibliography in the floating panel. Export RIS or BibTeX for another tool.</p></div><blockquote><p>List the installed citation styles first. After I pick one, generate in-text citations and a bibliography for the selected items.</p><button class="copy-prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></svg><span aria-live="polite">Copy prompt</span></button></blockquote></div></details></div>
+</section>
+<section id="mcp" class="split">
+  <div><div class="label">MCP · Model Context Protocol</div>
+  <h2>Connect Zotero to your AI assistant</h2>
+  <p>The floating panel includes 30 tools that work without MCP. Enable either direction independently to connect another service or assistant.</p>
+  <h3>Call external tools from DeepRead</h3>
+  <p>Add the service URL and enable external tools. Type /tools in floating chat to check the available tools and their sources.</p>
+  <h3>Use DeepRead from another assistant</h3>
+  <p>Share enabled tools through the Zotero MCP plugin. A local assistant can search papers, read annotations or propose tag changes. You review writes in Zotero and the assistant can check the receipt.</p>
+  <a class="text-link" href="https://github.com/shalom-lab/deepread/blob/master/README.md#mcp">Set up MCP <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+  <details><summary>Can an assistant edit records without approval?</summary>
+  <p>DeepRead requires local approval for shared write tools. In a test library, an assistant proposed changing a year from 2020 to 2028. Canceling kept 2020. Approving a new proposal changed it to 2028. The same plan could not be reused. <a href="https://github.com/shalom-lab/deepread/blob/master/docs/tool-compatibility.md">Test notes ↗</a></p></details></div>
+  <figure class="sheet"><a href="en/organize.png"><img src="en/organize.png" width="828" height="1140" alt="Reviewing a proposed filename in the floating panel"></a><figcaption>Floating panel review · Rename preview only</figcaption></figure>
+</section>
+</div>
+<section id="video"><div class="wrap split">
+  <div><div class="label">Narrated and captioned in English</div><h2>From a results table to a note</h2>
+  <p>Follow an influenza trial by Aiello and colleagues. Check Table 4 on page 6 and save the result with its source.</p>
+  <a href="en/narration.txt">Transcript</a>　<a download href="en/demo.mp4">Download video ↓</a></div>
+  <video controls playsinline preload="none" width="1920" height="1080" poster="en/cover.png" src="en/demo.mp4"><track kind="captions" label="English" src="en/captions.vtt" srclang="en"></video>
+</div></section>
+<section id="install" class="wrap split">
+  <div><div class="label">Installation</div><h2>Start in Zotero</h2>
+  <ol><li>Download the .xpi file from GitHub Releases.</li>
+  <li>In Zotero’s Tools menu, open Plugins. Choose Install from File in the gear menu.</li>
+  <li>Choose a model and enter your key in DeepRead settings. Open a PDF, check the attachments and ask a question in the reading panel.</li></ol><a class="primary" href="https://github.com/shalom-lab/deepread/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Get DeepRead</a></div>
+  <div><h3>Before you start</h3>
+  <details><summary>What goes to the model?</summary><p>Your provider receives your question, relevant context and selected files. Chats and presets are stored locally. External tools receive call arguments. Check permissions before sending unpublished work.</p></details><details><summary>Can I continue on another computer?</summary><p>Use v0.12.33 or later on both computers. Enable automatic reading notes on the first, let Zotero sync the child note, then open the same item on the second. Manual notes and floating chats are excluded.</p></details><details><summary>Can I copy a note with its PDF?</summary><p>On Windows, select the local PDF and the note together. Right-click and choose DeepRead → Copy Files. The note becomes a temporary Markdown file. Other platforms support one file at a time.</p></details><details><summary>What do I need?</summary><p>The manifest requires Zotero 7.0 or later. The demo uses Zotero 10.0.8 on Windows. File support, context limits and costs depend on the model provider.</p></details></div>
+</section>
+<div class="wrap credit">Demo source · <a href="https://doi.org/10.1371/journal.pone.0029744">Aiello et al., PLOS ONE 7(1), e29744 (2012)</a> · CC BY · Captured in an isolated library using DeepRead v0.12.31 and prepared responses.</div>
+</main>
+<footer class="wrap"><span>DeepRead for Zotero · MIT</span><a href="https://github.com/shalom-lab/deepread/blob/master/README.md">Documentation</a><a href="https://github.com/shalom-lab/deepread/issues">Report an issue ↗</a></footer>
+<dialog aria-labelledby="share-title"><button type="button" class="close" aria-label="Close">×</button><h2 id="share-title">Share DeepRead</h2>
+<input readonly aria-label="URL"><button class="primary" id="copy" aria-live="polite"></button>
+<div><a id="shareX" target="_blank" rel="noopener noreferrer">X / Twitter ↗</a><a id="shareLinked" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></div></dialog>
+</body></html>

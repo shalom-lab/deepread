@@ -1,22 +1,53 @@
-const q=s=>document.querySelector(s), zh=document.documentElement.lang==='zh-CN';
-const popup=q('dialog'), github='https://github.com/shalom-lab/deepread';
-q('.share').onclick=()=>{
- const link=location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname)?github:location.href.split('#')[0];
- const url=encodeURIComponent(link);
- q('dialog input').value=link;
- q('#shareX').href='https://twitter.com/intent/tweet?url='+url+'&text='+encodeURIComponent(document.title);
- q('#shareLinked').href='https://www.linkedin.com/sharing/share-offsite/?url='+url;
- q('#copy').textContent=zh?'复制链接':'Copy link';
- popup.showModal();
+const q = selector => document.querySelector(selector);
+const zh = document.documentElement.lang === "zh-CN";
+const dialog = q("dialog");
+const copyLabel = zh ? "复制链接" : "Copy link";
+const canonical = q('link[rel="canonical"]').href;
+
+q(".share").onclick = () => {
+  const url = encodeURIComponent(canonical);
+  q("dialog input").value = canonical;
+  q("#shareX").href = "https://twitter.com/intent/tweet?url=" + url + "&text=" + encodeURIComponent(document.title);
+  q("#shareLinked").href = "https://www.linkedin.com/sharing/share-offsite/?url=" + url;
+  q("#copy").textContent = copyLabel;
+  dialog.showModal();
 };
-q('.close').onclick=()=>popup.close();
-q('#copy').onclick=async()=>{
- const input=q('dialog input');
- try{await navigator.clipboard.writeText(input.value);q('#copy').textContent=zh?'已复制':'Copied'}
- catch{input.select();q('#copy').textContent=zh?'链接已选中，请手动复制':'Link selected. Copy it now.'}
-};
-const buttons=[...document.querySelectorAll('.steps button')];
-for(const btn of buttons)btn.onclick=()=>{
- buttons.forEach(el=>el.setAttribute('aria-pressed',el===btn?'true':'false'));
- q('#shot').src=btn.dataset.src;q('#shot').alt=btn.innerText;q('#caption').textContent=btn.innerText.split('\n').slice(-1)[0];
-};
+q(".close").onclick = () => dialog.close();
+
+async function copy(text, feedback, element) {
+  try {
+    await navigator.clipboard.writeText(text);
+    feedback.textContent = zh ? "已复制" : "Copied";
+  } catch {
+    if (element.select) element.select();
+    else {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    }
+    feedback.textContent = zh ? "已选中，请手动复制" : "Selected. Copy manually.";
+  }
+}
+q("#copy").onclick = () => copy(canonical, q("#copy"), q("dialog input"));
+for (const button of document.querySelectorAll(".copy-prompt")) {
+  const prompt = button.previousElementSibling;
+  const feedback = button.querySelector("span");
+  const initial = feedback.textContent;
+  let reset;
+  button.onclick = async () => {
+    clearTimeout(reset);
+    await copy(prompt.textContent, feedback, prompt);
+    reset = setTimeout(() => { feedback.textContent = initial; }, 2200);
+  };
+}
+
+const steps = document.querySelectorAll(".steps button");
+for (const button of steps) {
+  button.onclick = () => {
+    for (const step of steps) step.setAttribute("aria-pressed", String(step === button));
+    const image = q("#shot");
+    image.src = image.parentElement.href = button.dataset.src;
+    image.alt = q("#caption").textContent = button.querySelector("strong").textContent;
+  };
+}
