@@ -23,7 +23,7 @@ Captured with DeepRead v0.12.31 in Zotero 10.0.8 on Windows. The paper is [Aiell
 - **Copy files.** Right-click and choose DeepRead → Copy Files. Selected notes become temporary Markdown files. Selecting a paper includes only its local attachments. Windows supports mixed and multiple files.
 - **Presets.** Reading and floating chat have separate presets, defaults and pin order.
 - **Reading notes.** Notes open with the answer to the built-in Deep Read prompt. Custom questions appear as quotes.
-- 🎨 **Companion Note Styling**: Pair with Zotero’s official `extensions.zotero.note.css` — see **Companion Note CSS** below.
+- 🎨 **Note style.** Apply or remove the style in the reading or floating panel settings. Open notes refresh immediately.
 - **Floating Zotero tools** (v0.12). Type `/tools` in the floating chat to see enabled tools for library search, organization, tags, collections, notes, citations, PDF reading, annotations, import/export, sync and statistics. The default installation provides 30 chat tools. Ask “Is Better BibTeX installed and active?” or “Can I edit attachments in this library?” to query the environment with `deepread_zotero_info`. Review the proposed changes and choose the rows to apply. You can inspect and test each tool under Zotero Settings → DeepRead.
 - **External MCP access.** Enable the optional export in DeepRead settings to share enabled tools through the Zotero MCP plugin. An external client submits a proposed write with `deepread_apply_plan`. The Zotero user selects or cancels the changes locally, and the client checks `deepread_plan_result` for the receipt.
 - The floating chat offers tools for the current task. Organizing selected attachments starts with four tools. Rewriting pasted text can use zero tools, while a request to save the result as a note also offers note tools and asks for approval before saving.
@@ -63,13 +63,13 @@ The plugin intelligently detects the scope based on your selection:
 - **Copy Message**: Click the 📋 icon on any message bubble to copy its content to clipboard.
 - **Save results.** Select messages and click **Save to Note**. To share a note, right-click it in the library and choose **DeepRead → Copy Files**.
 
-### 🎨 Companion Note CSS (recommended)
+### 🎨 Note style
 
-1. Click **Copy Zotero note styles (CSS)** in the floating panel settings or copy the [stylesheet](extras/deepread-note.css).
-2. In Zotero Settings → Advanced → Config Editor, double-click `extensions.zotero.note.css`.
-3. Replace any previous DeepRead styles, keep unrelated CSS, save and restart Zotero.
+Open **Settings** in the floating panel or **Presets** in the reading panel and click **Apply note style**. The [stylesheet](extras/deepread-note.css) applies to all Zotero notes on this device without restarting Zotero. **Remove note style** removes only DeepRead's styling.
 
-The stylesheet applies to all Zotero notes. Existing notes are left intact. Newly saved notes and the next auto-sync update omit the Markdown appendix.
+DeepRead reads the saved preference back to verify it. To inspect it yourself, open Zotero Settings → Advanced → Config Editor and search for `extensions.zotero.note.css`. The plugin's block starts with `/* DeepRead:note-style */`.
+
+DeepRead updates the style on upgrade only if you applied it with the button and left the managed block intact. Put other custom CSS outside that block. Changing styles leaves note content intact, including Markdown appendices in older notes.
 
 ### Conversation history
 

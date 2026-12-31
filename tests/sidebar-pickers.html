@@ -118,8 +118,31 @@ try {
 	check(records.item[14].pinOrder && !records.item[0].pinOrder, "pinned a different duplicate");
 	side._showTab("settings");
 	const links = [...doc.querySelectorAll('[data-role="preset-admin"] > .btn-link')];
-	check(links.map(b => b.dataset.act).join() === "open-prefs,copy-note-css,mcp-release,star-project", "missing settings links");
+	check(links.map(b => b.dataset.act).join() === "open-prefs,note-style,mcp-release,star-project", "missing settings links");
 	check(links.every((b, i) => b.textContent.trim() && (!i || b.offsetTop > links[i - 1].offsetTop)), "settings links should occupy four rows");
+	const prefs = new Map([["note.css", "/* user */"]]);
+	window.Zotero = {
+		getMainWindows: () => [window],
+		File: { getResourceAsync: async () => ".primary-editor {font-size:14px}" },
+		Prefs: { get: key => prefs.get(key.replace(/^extensions\.zotero\./, "")), set: (key, value) => prefs.set(key, value) }
+	};
+	const bar = DeepRead._presetLinks(document);
+	bar.style.width = "214px";
+	document.body.appendChild(bar);
+	const itemStyle = bar.querySelector('[data-act="note-style"]');
+	const hint = b => b.ownerDocument.getElementById(b.getAttribute("aria-describedby"));
+	check(hint(links[1]).textContent.includes("all notes on this device") && hint(itemStyle).querySelector('[role="status"]'), "missing style scope");
+	check(hint(itemStyle).textContent.includes("Settings → Advanced → Config Editor") && hint(links[1]).querySelector("code").textContent === "extensions.zotero.note.css", "missing verification path");
+	await links[1].onclick();
+	check(itemStyle.textContent === "Remove note style" && links[1].textContent === itemStyle.textContent &&
+		prefs.get("note.css").includes("14px"), "floating apply did not update the reading panel");
+	check(hint(itemStyle).textContent.includes("Content is unchanged") && hint(links[1]).textContent === hint(itemStyle).textContent, "apply hint stale");
+	check(bar.scrollWidth <= bar.clientWidth && hint(links[1]).getBoundingClientRect().bottom <= links[2].getBoundingClientRect().top, "style hint overflow");
+	await itemStyle.onclick();
+	check(prefs.get("note.css") === "/* user */" && links[1].textContent === "Apply note style", "style restore failed");
+	check(hint(links[1]).textContent.includes("custom styles are intact"), "missing removal result");
+	bar.remove();
+	delete window.Zotero;
 	const editor = find(".deepread-preset-editor");
 	const editItem = DeepRead._createPresetEditor(document, false);
 	editItem.style.width = "214px";

@@ -494,7 +494,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
   </div>
   <div class="pane admin" data-role="preset-admin" hidden>
     <button type="button" class="btn-link" data-act="open-prefs">${this._esc(this._t("打开 API Key 设置…", "Open API Key settings…"))}</button>
-    <button type="button" class="btn-link" data-act="copy-note-css">${this._esc(this._t("复制 Zotero 笔记样式（CSS）", "Copy Zotero note styles (CSS)"))}</button>
+    <button type="button" class="btn-link" data-act="note-style"></button>
     <button type="button" class="btn-link" data-act="mcp-release">${this._esc(this._t("查看 Zotero MCP 插件发布页 ↗", "View the Zotero MCP plugin release ↗"))}</button>
     <button type="button" class="btn-link" data-act="star-project">${this._esc(DeepRead.getString("star-project"))}</button>
   </div>
@@ -562,7 +562,7 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			on("tab-chat", () => this._showTab("chat"));
 			on("tab-settings", () => this._showTab("settings"));
 			on("open-prefs", () => DeepRead.openPreferencePane());
-			on("copy-note-css", () => this._copyNoteCSS(doc));
+			DeepRead._bindNoteStyle(root.querySelector('[data-act="note-style"]'));
 			on("mcp-release", () => Zotero.launchURL("https://github.com/cookjohn/zotero-mcp/releases/latest"));
 			on("star-project", () => DeepRead.openProjectPage());
 			on("fold-all", () => this._foldAll());
@@ -570,22 +570,6 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 			admin.prepend(DeepRead._createPresetEditor(doc, true));
 			this._paintModel(doc);
 			syncPresetButtons();
-		},
-
-		async _copyNoteCSS(doc) {
-			try {
-				const url = DeepRead.rootURI + "extras/deepread-note.css";
-				const css = Zotero.File.getResourceAsync ? await Zotero.File.getResourceAsync(url) : await Zotero.File.getContentsFromURLAsync(url);
-				if (!css?.trim()) throw new Error(this._t("样式文件为空", "The stylesheet is empty"));
-				DeepRead._writeClipboard(css, doc);
-			} catch (error) {
-				DeepRead.showAlert(this._t("无法复制 Zotero 笔记样式", "Could not copy Zotero note styles"), error.message);
-				return;
-			}
-			DeepRead.showAlert(this._t("已复制 Zotero 笔记样式", "Zotero note styles copied"), this._t(
-				"1. 打开 Zotero 设置 → 高级 → 配置编辑器。\n2. 搜索并双击 extensions.zotero.note.css。\n3. 用复制的 CSS 替换旧版 DeepRead 样式，保留自己的其他样式。\n4. 重启 Zotero，打开笔记查看效果。",
-				"1. Open Zotero Settings → Advanced → Config Editor.\n2. Search for extensions.zotero.note.css and double-click it.\n3. Replace the old DeepRead CSS with the copied styles. Keep any other custom CSS.\n4. Restart Zotero and open a note."
-			));
 		},
 
 		_mountListPickers(doc) {
@@ -760,7 +744,10 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				const on = tab.getAttribute("data-act") === (settings ? "tab-settings" : "tab-chat");
 				tab.classList.toggle("is-on", on);
 			});
-			if (settings) admin.querySelector(".deepread-preset-editor").refreshIfClean();
+			if (settings) {
+				admin.querySelector(".deepread-preset-editor").refreshIfClean();
+				DeepRead._paintNoteStyle(admin.querySelector('[data-act="note-style"]'));
+			}
 		},
 
 		_canResend(msg) {

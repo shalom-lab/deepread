@@ -3,30 +3,103 @@ const assert = require("node:assert/strict");
 require("../deepread.js");
 require("../agents/SidebarChat.js");
 
-test("copy note CSS uses the complete bundled stylesheet and shows setup steps only on success", async t => {
-	const fs = require("node:fs");
-	const path = require("node:path");
-	const css = fs.readFileSync(path.join(__dirname, "../extras/deepread-note.css"), "utf8");
-	const side = DeepRead.SidebarChat;
-	const alerts = [];
-	global.Zotero = { File: { getResourceAsync: async url => {
+function noteCSSFixture(t, initial = "") {
+	const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../extras/deepread-note.css"), "utf8").trim();
+	const values = new Map([["note.css", initial]]);
+	const prefs = {
+		get: (key, global) => values.get(global && key === "extensions.zotero.note.css" ? "note.css" : key),
+		set: (key, value, global) => {
+			assert.equal(!!global, key !== "note.css");
+			values.set(key, value);
+		}
+	};
+	global.Zotero = { Prefs: prefs, File: { getResourceAsync: async url => {
 		assert.equal(url, "jar:file:///DeepRead.xpi!/extras/deepread-note.css");
 		return css;
 	} } };
 	DeepRead.rootURI = "jar:file:///DeepRead.xpi!/";
-	DeepRead._locale = "zh";
-	t.mock.method(DeepRead, "showAlert", (...args) => alerts.push(args));
-	const copy = t.mock.method(DeepRead, "_writeClipboard", value => assert.equal(value, css));
-	await side._copyNoteCSS({});
-	assert.equal(copy.mock.callCount(), 1);
-	assert.equal(alerts.length, 1);
-	assert.match(alerts[0][1], /配置编辑器[\s\S]*extensions\.zotero\.note\.css[\s\S]*重启/);
+	t.after(() => { delete DeepRead._noteCSS; });
+	return { css, prefs };
+}
+
+test("applying note CSS twice preserves existing styles and edits made before removal", async t => {
+	const custom = "/* 自定义 */\r\np { color: blue; }\n";
+	const { css, prefs } = noteCSSFixture(t, custom);
+	await Promise.all([DeepRead._setNoteStyle("apply"), DeepRead._setNoteStyle("apply")]);
+	const applied = prefs.get("note.css");
+	assert.ok(applied.startsWith(custom));
+	assert.equal(applied.split(css).length, 2);
+	prefs.set("note.css", applied + "\n/* later */");
+	await DeepRead._setNoteStyle("remove");
+	assert.equal(prefs.get("note.css"), custom + "\n/* later */");
+	assert.equal(DeepRead._noteStyleState().managed, false);
+});
+
+test("refresh updates only unmodified managed CSS and does not re-enable a removed style", async t => {
+	const { css, prefs } = noteCSSFixture(t, "/* custom */");
+	DeepRead._noteCSS = "/* earlier */";
+	await DeepRead._setNoteStyle("apply");
+	delete DeepRead._noteCSS;
 	Zotero.File.getContentsFromURLAsync = Zotero.File.getResourceAsync;
 	delete Zotero.File.getResourceAsync;
-	copy.mock.mockImplementation(() => { throw Error("clipboard unavailable"); });
-	await side._copyNoteCSS({});
-	assert.equal(copy.mock.callCount(), 2);
-	assert.deepEqual(alerts[1], ["无法复制 Zotero 笔记样式", "clipboard unavailable"]);
+	await DeepRead._setNoteStyle("refresh");
+	assert.ok(prefs.get("note.css").includes(css));
+	assert.ok(!prefs.get("note.css").includes("earlier"));
+	const edited = prefs.get("note.css").replace("14px", "17px");
+	prefs.set("note.css", edited);
+	await DeepRead._setNoteStyle("refresh");
+	await assert.rejects(DeepRead._setNoteStyle("apply"));
+	assert.equal(prefs.get("note.css"), edited);
+	prefs.set("note.css", "");
+	await DeepRead._setNoteStyle("refresh");
+	assert.equal(prefs.get("note.css"), "");
+});
+
+test("a manually pasted copy is recognized without duplicating it or rewriting on startup", async t => {
+	const { css, prefs } = noteCSSFixture(t);
+	const pasted = css.replace(/\n/g, "\r\n");
+	prefs.set("note.css", pasted);
+	await DeepRead._setNoteStyle("refresh");
+	await DeepRead._setNoteStyle("apply");
+	assert.equal(prefs.get("note.css"), pasted);
+	assert.equal(DeepRead._noteStyleState().block, pasted);
+	await DeepRead._setNoteStyle("remove");
+	assert.equal(prefs.get("note.css"), "");
+});
+
+test("a failed CSS load or write leaves the original setting intact and is retryable", async t => {
+	const { prefs } = noteCSSFixture(t, "/* original */");
+	t.mock.method(Zotero.File, "getResourceAsync").mock.mockImplementationOnce(async () => "");
+	await assert.rejects(DeepRead._setNoteStyle("apply"));
+	assert.equal(prefs.get("note.css"), "/* original */");
+	const set = prefs.set;
+	t.mock.method(prefs, "set", (key, ...args) => {
+		if (key === "note.css") throw Error("locked");
+		set(key, ...args);
+	});
+	await assert.rejects(DeepRead._setNoteStyle("apply"), /locked/);
+	assert.equal(prefs.get("note.css"), "/* original */");
+	assert.equal(DeepRead._noteStyleState().managed, false);
+	prefs.set.mock.restore();
+	await DeepRead._setNoteStyle("apply");
+	assert.ok(DeepRead._noteStyleState().managed);
+});
+
+test("failed verification rolls back our write but never overwrites an intervening edit", async t => {
+	const { prefs } = noteCSSFixture(t, "/* custom */");
+	const get = prefs.get;
+	let concurrentEdit = false;
+	t.mock.method(prefs, "get", (key, global) => {
+		if (key !== "extensions.zotero.note.css") return get(key, global);
+		if (concurrentEdit) prefs.set("note.css", "/* edited elsewhere */");
+		throw Error("verification unavailable");
+	});
+	await assert.rejects(DeepRead._setNoteStyle("apply"), /verification unavailable/);
+	assert.equal(prefs.get("note.css"), "/* custom */");
+	assert.equal(DeepRead._noteStyleState().managed, false);
+	concurrentEdit = true;
+	await assert.rejects(DeepRead._setNoteStyle("apply"), /verification unavailable/);
+	assert.equal(prefs.get("note.css"), "/* edited elsewhere */");
 });
 
 test("the rendered note starts with the answer, with follow-ups but no transcript appendix", t => {

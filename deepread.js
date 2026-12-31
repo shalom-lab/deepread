@@ -1772,6 +1772,115 @@ DeepRead = {
 		return svg;
 	},
 
+	_noteStyleState() {
+		const css = Zotero.Prefs.get("note.css") ?? "";
+		if (typeof css !== "string") throw new Error("Invalid Zotero note.css preference");
+		const saved = Zotero.Prefs.get("extensions.deepread.noteStyle", true);
+		const marker = "\n/* DeepRead:note-style */\n";
+		const managed = typeof saved === "string" && saved.startsWith(marker) &&
+			saved.endsWith("/* /DeepRead:note-style */") && css.includes(saved);
+		// Recognize a verbatim stylesheet pasted from the old Copy CSS button.
+		const manual = this._noteCSS && [this._noteCSS, this._noteCSS.replace(/\n/g, "\r\n")]
+			.find(sheet => css.includes(sheet));
+		return { css, marker, managed, saved, block: managed ? saved : manual };
+	},
+
+	async _setNoteStyle(action) {
+		if (!this._noteCSS) {
+			const url = this.rootURI + "extras/deepread-note.css";
+			const sheet = Zotero.File.getResourceAsync ? await Zotero.File.getResourceAsync(url) : await Zotero.File.getContentsFromURLAsync(url);
+			if (!sheet?.trim()) throw new Error("Empty DeepRead stylesheet");
+			this._noteCSS = sheet.trim().replace(/\r\n?/g, "\n");
+		}
+		// Read after loading the resource so changes made in another window survive.
+		const { css, marker, managed, saved, block } = this._noteStyleState();
+		if (action === "refresh" && !managed) return;
+		if (!managed && css.includes(marker.trim())) {
+			throw new Error(this._locale === "zh" ? "样式已手动修改，已保留原样。" : "Manually edited styles were kept.");
+		}
+		if ((action === "apply" && block) || (action === "remove" && !block)) return;
+		const next = action === "remove" ? "" : marker + this._noteCSS + "\n/* /DeepRead:note-style */";
+		const updated = block ? css.replace(block, () => next) : css + next;
+		if (css === updated) return;
+		// Save only our own block. Never replace or restore a snapshot of the user's CSS.
+		const key = "extensions.deepread.noteStyle";
+		try {
+			Zotero.Prefs.set(key, next, true);
+			if (Zotero.Prefs.get(key, true) !== next) throw new Error("Unable to save DeepRead style");
+			Zotero.Prefs.set("note.css", updated);
+			if (Zotero.Prefs.get("extensions.zotero.note.css", true) !== updated) throw new Error("Zotero did not save note.css");
+		} catch (error) {
+			// A read-back failure can happen after a successful write. Roll back
+			// only values still matching this operation, never a subsequent edit.
+			if (Zotero.Prefs.get("note.css") === updated) Zotero.Prefs.set("note.css", css);
+			if (Zotero.Prefs.get(key, true) === next) Zotero.Prefs.set(key, saved || "", true);
+			throw error;
+		}
+	},
+
+	_paintNoteStyle(button, action) {
+		if (!button) return;
+		const zh = this._locale === "zh";
+		const hint = button.nextElementSibling.firstElementChild;
+		let active = false, edited = false;
+		try {
+			const state = this._noteStyleState();
+			active = !!state.block;
+			edited = !state.managed && state.css.includes(state.marker.trim());
+		} catch { /* report preference errors on click */ }
+		button.setAttribute("aria-pressed", String(active));
+		button.textContent = active ? (zh ? "移除笔记样式" : "Remove note style") : (zh ? "应用笔记样式" : "Apply note style");
+		button.title = active ? (zh ? "仅移除 DeepRead 样式，保留其他样式" : "Remove only the DeepRead style")
+			: (zh ? "应用于本机所有 Zotero 笔记，保留自定义样式" : "Style all Zotero notes on this device and keep custom CSS");
+		if (edited) {
+			hint.textContent = zh ? "检测到手动修改，已保留你的笔记样式。" : "Your manual edits to the DeepRead style have been preserved.";
+		} else if (action === "error") {
+			hint.textContent = zh ? "未能保存样式，请重试。" : "Could not save the style. Try again.";
+		} else if (active) {
+			hint.textContent = zh ? "已应用到本机所有笔记，正文未改。" : "Applied to all notes on this device. Content is unchanged.";
+		} else if (action === "remove") {
+			hint.textContent = zh ? "已移除 DeepRead 排版，其他自定义样式已保留。" : "DeepRead styling removed. Your other custom styles are intact.";
+		} else {
+			hint.textContent = zh ? "调整本机所有笔记的字号、标题和间距，不改正文。" : "Adjusts text size, headings and spacing in all notes on this device. Content stays unchanged.";
+		}
+	},
+
+	_noteStyleHintID: 0,
+	_bindNoteStyle(button) {
+		const create = tag => button.ownerDocument.createElementNS("http://www.w3.org/1999/xhtml", tag);
+		const hint = create("small");
+		hint.id = "deepread-note-style-hint-" + ++this._noteStyleHintID;
+		hint.style.cssText = "font:12px/1.45 system-ui;opacity:.76;overflow-wrap:anywhere;min-width:0;" +
+			(button.classList.contains("btn-link") ? "flex:none;margin-top:-5px" : "order:1;flex:0 0 100%");
+		const status = create("span"), path = create("span"), key = create("code");
+		status.setAttribute("role", "status");
+		path.style.cssText = "display:block;margin-top:3px;font-size:11px";
+		path.textContent = this._locale === "zh" ? "Zotero 设置 → 高级 → 设置编辑器" : "Zotero Settings → Advanced → Config Editor";
+		key.style.cssText = "display:block;font-size:11px;user-select:all;cursor:text";
+		key.textContent = "extensions.zotero.note.css";
+		hint.append(status, path, key);
+		button.after(hint);
+		button.setAttribute("aria-describedby", hint.id);
+		this._paintNoteStyle(button);
+		button.onclick = async () => {
+			if (button.disabled) return;
+			button.disabled = true;
+			const action = button.getAttribute("aria-pressed") === "true" ? "remove" : "apply";
+			try {
+				await this._setNoteStyle(action);
+				const docs = new Set([button.ownerDocument, this.SidebarChat?._doc?.()]);
+				for (const win of Zotero.getMainWindows?.() || []) docs.add(win.document);
+				for (const doc of docs) {
+					for (const btn of doc?.querySelectorAll('[data-act="note-style"]') || []) this._paintNoteStyle(btn, action);
+				}
+			} catch (error) {
+				this._paintNoteStyle(button, "error");
+				button.title = error.message;
+				this.log("Note style: " + error.message);
+			} finally { button.disabled = false; }
+		};
+	},
+
 	_presetLinks(doc) {
 		const zh = this._locale === "zh";
 		const row = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
@@ -1791,6 +1900,9 @@ DeepRead = {
 		};
 		const settings = link("open-prefs", "", zh ? "打开 DeepRead 设置（API Key、MCP）" : "Open DeepRead settings (API keys, MCP)", () => this.openPreferencePane());
 		settings.appendChild(this._presetIcon(doc, "M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0", 19));
+		const style = link("note-style", "", "", null);
+		style.removeAttribute("aria-label");
+		this._bindNoteStyle(style);
 		link("star-project", "GitHub ↗", this.getString("star-project"), () => this.openProjectPage());
 		return row;
 	},
@@ -2429,6 +2541,7 @@ DeepRead = {
 			const tabPresetBtn = createTabBtn(_t("tab-presets"), () => {
 				chatTabContent.style.display = "none";
 				presetTabContent.style.display = "flex";
+				this._paintNoteStyle(presetTabContent.querySelector('[data-act="note-style"]'));
 				editor.refreshIfClean();
 				this._refreshConfigStatus(doc); // 刷新当前模型状态展示
 			});
@@ -4115,6 +4228,9 @@ DeepRead = {
 
 
 	async main() {
+		try {
+			if (Zotero.Prefs.get("note.css")?.includes("/* DeepRead")) await this._setNoteStyle("refresh");
+		} catch (e) { this.log("Note style refresh: " + e.message); }
 		await this.initializeProvider();
 		try {
 			if (this.Sidebar && typeof this.Sidebar.syncAll === "function") {
