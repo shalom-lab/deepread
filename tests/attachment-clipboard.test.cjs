@@ -2,6 +2,20 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 require("../deepread.js");
 
+test("only explicit text notes are exported, once per ID and only on command", async t => {
+	const note = (id, html) => ({ id, isNote: () => true, loadDataType: async () => {}, getNote: () => html });
+	const a = note(1, "<p>First</p>"), b = note(2, "<p>Second</p>");
+	const parent = { isRegularItem: () => true, getAttachments: () => [], getNotes: () => [3] };
+	const items = [parent, a, b, a, note(4, "<p>&nbsp;<br></p>"), { ...note(5, "Deleted"), deleted: true }];
+	global.Zotero = { isWin: true };
+	const write = t.mock.method(DeepRead, "_noteClipboardFile", async item => ({ path: item.id + ".md" }));
+	const copy = t.mock.method(DeepRead, "_copyWindowsAttachmentFiles", async () => {});
+	assert.deepEqual(await DeepRead._collectAttachmentClipboardFiles(items), [{ note: a }, { note: b }]);
+	assert.equal(write.mock.callCount(), 0);
+	assert.equal(await DeepRead._copyAttachmentFiles(items), 2);
+	assert.deepEqual(copy.mock.calls[0].arguments[0], [{ path: "1.md" }, { path: "2.md" }]);
+});
+
 test("explicit zero checks send no files, partial checks stay scoped and a broken file does not stop later reads", async t => {
 	const paper = { id: 7, isRegularItem: () => true, getAttachments: () => [1, 2, 3] };
 	const read = [];

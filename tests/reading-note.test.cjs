@@ -29,7 +29,39 @@ test("copy note CSS uses the complete bundled stylesheet and shows setup steps o
 	assert.deepEqual(alerts[1], ["无法复制 Zotero 笔记样式", "clipboard unavailable"]);
 });
 
-test("reading history sync updates one child, preserves manual snapshots and respects the switch", async () => {
+test("the rendered note starts with the answer, with follow-ups but no transcript appendix", t => {
+	const dr = DeepRead;
+	t.mock.method(dr, "_ensureMarked", () => require("../vendor/marked/marked.umd.js"));
+	for (const lang of ["zh", "en"]) {
+		const prompt = dr._strings[lang]["default-preset-prompt"];
+		const messages = [
+			{ role: "user", content: prompt },
+			{ role: "assistant", content: "## Results\n\n- **One** example 📖", model: "demo" },
+			{ role: "user", content: "What about A < B & C?" },
+			{ role: "assistant", content: "A 'quote' and \"another\"\n\n---\n\n**AI**\n\nStill one turn." }
+		];
+		const render = (sync, rows = messages) => dr._buildDeepReadNoteHTML({ noteTitle: "Paper", messages: rows, sync });
+		const visible = render(false);
+		assert.match(visible, /<h1>Paper<\/h1><div><h2>Results<\/h2>/);
+		assert.match(visible, /<blockquote><p>What about A &lt; B &amp; C\?/);
+		assert.doesNotMatch(visible, /data-deepread|details|summary|Item:|Markdown|请仔细阅读|Please thoroughly/);
+		assert.ok(render(false, messages.slice(0, 1)).includes(prompt.split("\n")[0]));
+		const managed = render(true);
+		assert.equal(managed.replace(/ data-deepread-turns="[^"]*"/, ""), visible);
+		assert.deepEqual(dr._readingNoteMessages(managed), messages);
+		assert.deepEqual(dr._readingNoteMessages(render(true, [])), []);
+		assert.equal(dr._readingNoteMessages(managed.replace("user", "system")), null);
+	}
+});
+
+test("v0.12.32 indexed notes still restore quoted role labels and models", () => {
+	const answer = "A\n\n---\n\n**You**\n\nB";
+	const index = DeepRead._escapeHTML(JSON.stringify([[answer.length, "demo"]]));
+	const html = '<pre data-deepread-md="1" data-deepread-turns="' + index + '">**AI**\n\n' + answer + '</pre>';
+	assert.deepEqual(DeepRead._readingNoteMessages(html), [{ role: "assistant", content: answer, model: "demo" }]);
+});
+
+test("reading history sync updates one child, preserves manual snapshots and respects the switch", async t => {
 	const items = new Map();
 	const prefs = new Map();
 	const library = { editable: true };
@@ -57,7 +89,7 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	DeepRead.Store = { saveHistory: async () => {} };
 	DeepRead._locale = "en";
 	DeepRead._currentChatDiv = { getAttribute: () => "17" };
-	DeepRead._markdownToHTML = text => DeepRead._escapeHTML(text);
+	t.mock.method(DeepRead, "_markdownToHTML", text => DeepRead._escapeHTML(text));
 	const history = [{ role: "user", content: "First question" }];
 	DeepRead.chatHistory.set("17", history);
 	await DeepRead.saveChatHistory("17");
@@ -65,7 +97,7 @@ test("reading history sync updates one child, preserves manual snapshots and res
 	await Promise.all([DeepRead.setReadingNoteSync(true), DeepRead.saveChatHistory("17")]);
 	assert.equal(parent.getNotes().length, 1);
 	const synced = items.get(parent.getNotes()[0]);
-	assert.match(synced.html, /<h1>Wang et al\._Nature_2025_DeepRead<\/h1>.*First question.*Updated:/s);
+	assert.match(synced.html, /<h1>Wang et al\._Nature_2025_DeepRead<\/h1>.*First question/s);
 	synced.html = synced.html.replace(/<h1>.*?<\/h1>/, "<h1>Wang et al._Nature——2025——DeepRead</h1>");
 	DeepRead._currentChatDiv = null;
 	await DeepRead.handleSaveAsNote(parent, null, [0]);
@@ -118,7 +150,7 @@ function setupSync(t) {
 	dr.chatHistory.delete(key);
 	t.mock.method(dr, "_pref", () => true);
 	dr.Store = { async saveHistory(map, id) { saved.push(structuredClone(map.get(id))); } };
-	const legacy = markdown => dr._buildDeepReadNoteHTML({ noteTitle: "old", markdown });
+	const legacy = markdown => `<h1>old</h1><pre data-deepread-md="1">${dr._escapeHTML(markdown)}</pre>`;
 	auto.html = legacy("**您**\n\nWhy <x> & \"y\"?\n\n---\n\n**AI**\n\nLine 1\n\n---\n\nLine 2");
 	t.after(() => { dr.chatHistory.delete(key); dr._sendingItems.delete(88); });
 	return { dr, parent, auto, saved, key, legacy };

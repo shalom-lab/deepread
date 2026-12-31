@@ -583,8 +583,8 @@ body { font: 12px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, 
 				return;
 			}
 			DeepRead.showAlert(this._t("已复制 Zotero 笔记样式", "Zotero note styles copied"), this._t(
-				"1. 打开 Zotero 设置 → 高级 → 配置编辑器。\n2. 搜索并双击 extensions.zotero.note.css。\n3. 在值中粘贴刚复制的 CSS，确认保存。如需保留已有样式，可粘贴到末尾。\n4. 重启 Zotero，打开笔记查看效果。",
-				"1. Open Zotero Settings → Advanced → Config Editor.\n2. Search for extensions.zotero.note.css and double-click it.\n3. Paste the copied CSS into the value and save. To keep existing styles, append it at the end.\n4. Restart Zotero and open a note."
+				"1. 打开 Zotero 设置 → 高级 → 配置编辑器。\n2. 搜索并双击 extensions.zotero.note.css。\n3. 用复制的 CSS 替换旧版 DeepRead 样式，保留自己的其他样式。\n4. 重启 Zotero，打开笔记查看效果。",
+				"1. Open Zotero Settings → Advanced → Config Editor.\n2. Search for extensions.zotero.note.css and double-click it.\n3. Replace the old DeepRead CSS with the copied styles. Keep any other custom CSS.\n4. Restart Zotero and open a note."
 			));
 		},
 

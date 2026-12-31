@@ -20,9 +20,9 @@
 
 - **阅读侧栏**　支持中英文界面和按文献保存的对话。支持 PDF 和 Word 附件，实际文件能力取决于服务商与模型。
 - **浮窗整理**　选中文献后在浮窗提出整理要求。检查附件改名等变更，只执行你勾选的项目。输入 `/tools` 可查看当前工具。
-- **附件复制**　在文献列表右键选择 DeepRead → 复制附件文件。混选会跳过无本地文件的条目。批量复制目前支持 Windows。
+- **复制文件**　右键选择 DeepRead → 复制文件。选中的笔记会导出为临时 Markdown 文件，选中文献只取本地附件。Windows 支持混选和批量复制。
 - **双语预设**　单篇阅读与浮窗各有自己的预设、默认项和固定顺序。
-- 📝 **智能笔记归档**：保存笔记时采用带时间戳的标题；正文为 **HTML 富文本 + 可折叠 Markdown 原文**（便于阅读与以后提取）。
+- **阅读笔记**　内置深度阅读预设有回答时，笔记直接展示回答，自定义问题以引用格式保留。
 - 🎨 **配套笔记美化**：推荐配合 Zotero 官方 `extensions.zotero.note.css`，样式见下方「配套笔记 CSS」。
 - **整理核对**　[查看浮窗示例](launch-kit/v0.12.31/site/zh-CN/organize.png)。示例方案演示改名审核，未实际执行。
 - 📖 **PDF 阅读器上下文感知** *(v0.4.0)*：当 Zotero 内置阅读器中打开了某个 PDF，DeepRead 会**自动切换对话上下文**到该 PDF，无论侧边栏选中的是什么条目。标题栏会显示绿色 `📖 阅读器` 标记作为确认。
@@ -48,185 +48,21 @@
 - **执行预设**：在下拉列表中选择预设（如"深度阅读"），点击"执行"即可一键开始。
 - **自由对话**：在底部输入框输入任何问题。
 - **复制消息**：点击消息气泡上的 📋 图标，一键复制消息内容到剪贴板。
-- **保存结果**：勾选感兴趣的消息，点击工具栏的「存为笔记」。新版笔记上方是排版好的 HTML，文末可展开 **Markdown 原文** 全选复制。
+- **保存结果**　勾选消息后点「存为笔记」。要分享笔记文件，在文献列表中右键笔记，选择「DeepRead → 复制文件」。
 
 ### 🎨 配套笔记 CSS（强烈推荐）
 
-DeepRead 负责把对话存成好看的 HTML；Zotero 笔记编辑器的观感则用官方隐藏偏好美化。两者配套，侧栏对话和笔记阅读会更统一。
+1. 在 DeepRead 浮窗设置底部点「复制 Zotero 笔记样式（CSS）」，或复制 [配套 CSS](extras/deepread-note.css) 全文。
+2. 打开 Zotero 设置 → 高级 → 配置编辑器，双击 `extensions.zotero.note.css`。
+3. 替换旧版 DeepRead 样式，保留其他自定义规则，保存并重启 Zotero。
 
-1. 打开 `编辑` → `设置` → `高级` → `配置编辑器`
-2. 搜索并双击 `extensions.zotero.note.css`
-3. 打开仓库里的 [`extras/deepread-note.css`](extras/deepread-note.css)，**全部复制粘贴**进去
-4. 确定后 **重启 Zotero**
-
-完整样式如下（与仓库文件同步，可直接复制）：
-
-```css
-/* DeepRead 配套笔记样式 — 详见 extras/deepread-note.css */
-.primary-editor {
-  background: #faf9f7 !important;
-  max-width: 42em !important;
-  margin: 0 auto !important;
-  padding: 18px 28px 48px !important;
-  box-sizing: border-box !important;
-  line-height: 1.7 !important;
-  color: #222 !important;
-  font-size: 15px !important;
-}
-
-.primary-editor h1 {
-  font-size: 1.55em !important;
-  font-weight: 700 !important;
-  margin: 1.1em 0 0.45em !important;
-  padding-bottom: 0.25em !important;
-  border-bottom: 1px solid #e6e2dc !important;
-  color: #1a1a1a !important;
-}
-
-.primary-editor h2 {
-  font-size: 1.28em !important;
-  font-weight: 700 !important;
-  margin: 1em 0 0.4em !important;
-  padding-left: 0.45em !important;
-  border-left: 3px solid #1e88e5 !important;
-  color: #1a1a1a !important;
-}
-
-.primary-editor h3 {
-  font-size: 1.12em !important;
-  font-weight: 650 !important;
-  margin: 0.9em 0 0.35em !important;
-  color: #1565c0 !important;
-}
-
-.primary-editor h4,
-.primary-editor h5,
-.primary-editor h6 {
-  font-size: 1em !important;
-  font-weight: 650 !important;
-  margin: 0.75em 0 0.3em !important;
-  color: #444 !important;
-}
-
-.primary-editor p {
-  margin: 0 0 0.75em !important;
-  text-indent: 0 !important;
-}
-
-.primary-editor ul,
-.primary-editor ol {
-  margin: 0.4em 0 0.85em !important;
-  padding-left: 1.5em !important;
-}
-
-.primary-editor li {
-  margin: 0.2em 0 !important;
-}
-
-.primary-editor blockquote {
-  margin: 0.7em 0 !important;
-  padding: 0.45em 0.85em !important;
-  border-left: 3px solid #90caf9 !important;
-  background: #f3f7fb !important;
-  color: #555 !important;
-}
-
-.primary-editor blockquote p {
-  margin: 0.25em 0 !important;
-}
-
-.primary-editor pre,
-.primary-editor code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-  font-size: 0.92em !important;
-}
-
-.primary-editor code {
-  padding: 0.1em 0.35em !important;
-  background: #f0f2f5 !important;
-  border-radius: 3px !important;
-}
-
-.primary-editor pre {
-  margin: 0.7em 0 !important;
-  padding: 0.75em 0.9em !important;
-  background: #f4f6f8 !important;
-  border: 1px solid #e2e8ef !important;
-  border-radius: 6px !important;
-  white-space: pre-wrap !important;
-  overflow-x: auto !important;
-}
-
-.primary-editor table {
-  border-collapse: collapse !important;
-  width: 100% !important;
-  margin: 0.8em 0 !important;
-  font-size: 0.95em !important;
-}
-
-.primary-editor th,
-.primary-editor td {
-  border: 1px solid #dde3ea !important;
-  padding: 0.45em 0.6em !important;
-  vertical-align: top !important;
-}
-
-.primary-editor th {
-  background: #edf3fa !important;
-  font-weight: 700 !important;
-}
-
-.primary-editor hr {
-  border: none !important;
-  border-top: 1px solid #e0e0e0 !important;
-  margin: 1.1em 0 !important;
-}
-
-.primary-editor a {
-  color: #1565c0 !important;
-  text-decoration: none !important;
-  border-bottom: 1px solid rgba(21, 101, 192, 0.28) !important;
-}
-
-.primary-editor strong {
-  font-weight: 700 !important;
-  color: #111 !important;
-}
-
-.primary-editor em {
-  font-style: italic !important;
-  color: #333 !important;
-}
-
-.primary-editor details {
-  margin: 0.9em 0 !important;
-  padding: 0.35em 0.6em !important;
-  border: 1px dashed #d7dee7 !important;
-  border-radius: 6px !important;
-  background: #fff !important;
-}
-
-.primary-editor details > summary {
-  cursor: pointer !important;
-  font-weight: 650 !important;
-  color: #1565c0 !important;
-  margin-bottom: 0.35em !important;
-}
-
-.primary-editor .deepread-md-source,
-.primary-editor pre[data-deepread-md="1"] {
-  background: #f7f8fa !important;
-  border-color: #d9e1ea !important;
-}
-```
-
-> 也可只打开 [`extras/deepread-note.css`](extras/deepread-note.css) 复制，避免 README 里漏行。旧笔记若仍是纯文本 `<pre>`，需重新「存为笔记」才会是新版 HTML。
+样式影响所有 Zotero 笔记。旧笔记的正文不会被批量改写。新建笔记或自动同步下一轮对话后，笔记不再附加 Markdown 原文。
 
 ### 对话与上下文
 
 可在同一篇论文里连续追问。发送前检查服务商、模型和附件，实际可用上下文受模型限制。再次打开文献时可以接着查看本地保存的记录。
 
-**换电脑继续阅读**　在 A 电脑开启「自动将单条目辅助阅读对话同步为子笔记」。等 Zotero 把带 `DeepRead/AutoSync` 标签的子笔记同步到 B 电脑，再打开对应条目或 PDF。B 电脑会恢复问答，后续追问会带上这些内容。要把新的回复也写回笔记，请在 B 电脑开启同一选项。
+**换电脑继续阅读**　两台电脑都需使用 DeepRead 0.12.33 或更新版本来恢复新版笔记。在 A 电脑开启「自动将单条目辅助阅读对话同步为子笔记」。等 Zotero 把带 `DeepRead/AutoSync` 标签的子笔记同步到 B 电脑，再打开对应条目或 PDF。B 电脑会恢复问答，后续追问会带上这些内容。要把新的回复也写回笔记，请在 B 电脑开启同一选项。
 
 已有对话和笔记开头一致时，只补齐笔记中新增的消息。两边分别编辑的内容会各自保留。已清空的本地对话、手动「存为笔记」的副本和浮窗会话不自动导入。旧笔记没有记录模型名称，恢复时仅显示问答。
 

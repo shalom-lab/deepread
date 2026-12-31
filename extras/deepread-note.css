@@ -1,171 +1,148 @@
-/* ============================================================
- * DeepRead 配套笔记样式（Zotero 官方 note.css）
- * ------------------------------------------------------------
- * 用法：
- * 1. 编辑 → 设置 → 高级 → 配置编辑器
- * 2. 搜索 extensions.zotero.note.css
- * 3. 将本文件全部内容粘贴进去 → 确定
- * 4. 重启 Zotero
- *
- * 说明：
- * - 与 DeepRead「存为笔记」生成的 HTML 排版配套
- * - Zotero 7 部分规则需要 !important 才能覆盖默认样式
- * - 仅影响笔记编辑器观感，不改笔记内容本身
- * ============================================================ */
-
+/* DeepRead · Paste into extensions.zotero.note.css. Applies to all Zotero notes. */
 .primary-editor {
-  background: #faf9f7 !important;
-  max-width: 42em !important;
-  margin: 0 auto !important;
-  padding: 18px 28px 48px !important;
+  --dr-paper: #fbfaf7;
+  --dr-ink: #282e38;
+  --dr-heading: #162b4b;
+  --dr-blue: #215c9d;
+  --dr-accent: #3385d6;
+  --dr-rule: #d6dfe9;
+  --dr-tint: #eaf2fb;
+  --dr-quote: #f0eef9;
+  --dr-violet: #785aba;
+  background: var(--dr-paper) !important;
+  color: var(--dr-ink) !important;
   box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 46em !important;
+  margin: 0 auto !important;
+  padding: 18px clamp(13px, 3.5vw, 26px) 36px !important;
+  font-size: 14px !important;
   line-height: 1.7 !important;
-  color: #222 !important;
-  font-size: 15px !important;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-color-scheme: dark) {
+  .primary-editor {
+    --dr-paper: #202328;
+    --dr-ink: #e2e5ea;
+    --dr-heading: #f1f4fd;
+    --dr-blue: #a2ceff;
+    --dr-accent: #6baaf1;
+    --dr-rule: #414a58;
+    --dr-tint: #27394d;
+    --dr-quote: #332f46;
+    --dr-violet: #af96ef;
+  }
+}
+
+.primary-editor :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--dr-heading) !important;
+  font-size: 1em !important;
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+  margin: 1.12em 0 0.48em !important;
 }
 
 .primary-editor h1 {
-  font-size: 1.55em !important;
+  font-size: 1.35em !important;
   font-weight: 700 !important;
-  margin: 1.1em 0 0.45em !important;
-  padding-bottom: 0.25em !important;
-  border-bottom: 1px solid #e6e2dc !important;
-  color: #1a1a1a !important;
+}
+
+.primary-editor h1:first-child {
+  margin-top: 0 !important;
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid var(--dr-rule);
 }
 
 .primary-editor h2 {
-  font-size: 1.28em !important;
-  font-weight: 700 !important;
-  margin: 1em 0 0.4em !important;
-  padding-left: 0.45em !important;
-  border-left: 3px solid #1e88e5 !important;
-  color: #1a1a1a !important;
+  font-size: 1.18em !important;
+  color: var(--dr-blue) !important;
+  padding: 0.23em 0.58em !important;
+  border-inline-start: 3px solid var(--dr-accent) !important;
+  background: linear-gradient(90deg, var(--dr-tint), transparent 94%);
 }
 
 .primary-editor h3 {
-  font-size: 1.12em !important;
-  font-weight: 650 !important;
-  margin: 0.9em 0 0.35em !important;
-  color: #1565c0 !important;
-}
-
-.primary-editor h4,
-.primary-editor h5,
-.primary-editor h6 {
-  font-size: 1em !important;
-  font-weight: 650 !important;
-  margin: 0.75em 0 0.3em !important;
-  color: #444 !important;
-}
-
-.primary-editor p {
-  margin: 0 0 0.75em !important;
-  text-indent: 0 !important;
-}
-
-.primary-editor ul,
-.primary-editor ol {
-  margin: 0.4em 0 0.85em !important;
-  padding-left: 1.5em !important;
-}
-
-.primary-editor li {
-  margin: 0.2em 0 !important;
-}
-
-.primary-editor blockquote {
-  margin: 0.7em 0 !important;
-  padding: 0.45em 0.85em !important;
-  border-left: 3px solid #90caf9 !important;
-  background: #f3f7fb !important;
-  color: #555 !important;
-}
-
-.primary-editor blockquote p {
-  margin: 0.25em 0 !important;
-}
-
-.primary-editor pre,
-.primary-editor code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-  font-size: 0.92em !important;
-}
-
-.primary-editor code {
-  padding: 0.1em 0.35em !important;
-  background: #f0f2f5 !important;
-  border-radius: 3px !important;
-}
-
-.primary-editor pre {
-  margin: 0.7em 0 !important;
-  padding: 0.75em 0.9em !important;
-  background: #f4f6f8 !important;
-  border: 1px solid #e2e8ef !important;
-  border-radius: 6px !important;
-  white-space: pre-wrap !important;
-  overflow-x: auto !important;
-}
-
-.primary-editor table {
-  border-collapse: collapse !important;
-  width: 100% !important;
-  margin: 0.8em 0 !important;
-  font-size: 0.95em !important;
-}
-
-.primary-editor th,
-.primary-editor td {
-  border: 1px solid #dde3ea !important;
-  padding: 0.45em 0.6em !important;
-  vertical-align: top !important;
-}
-
-.primary-editor th {
-  background: #edf3fa !important;
-  font-weight: 700 !important;
-}
-
-.primary-editor hr {
-  border: none !important;
-  border-top: 1px solid #e0e0e0 !important;
-  margin: 1.1em 0 !important;
-}
-
-.primary-editor a {
-  color: #1565c0 !important;
-  text-decoration: none !important;
-  border-bottom: 1px solid rgba(21, 101, 192, 0.28) !important;
+  font-size: 1.08em !important;
+  color: var(--dr-blue) !important;
 }
 
 .primary-editor strong {
-  font-weight: 700 !important;
-  color: #111 !important;
+  color: var(--dr-heading);
+  font-weight: 700;
 }
 
-.primary-editor em {
-  font-style: italic !important;
-  color: #333 !important;
+.primary-editor a {
+  color: var(--dr-blue) !important;
+  text-underline-offset: 0.2em;
 }
 
-.primary-editor details {
-  margin: 0.9em 0 !important;
-  padding: 0.35em 0.6em !important;
-  border: 1px dashed #d7dee7 !important;
-  border-radius: 6px !important;
-  background: #fff !important;
+.primary-editor p {
+  margin: 0 0 0.55em !important;
+  line-height: inherit !important;
+  text-indent: 0 !important;
 }
 
-.primary-editor details > summary {
-  cursor: pointer !important;
-  font-weight: 650 !important;
-  color: #1565c0 !important;
-  margin-bottom: 0.35em !important;
+.primary-editor :is(ul, ol) {
+  padding-inline-start: 1.45em !important;
+  margin: 0.25em 0 0.65em !important;
 }
 
-/* Markdown 原文区块（DeepRead 存笔记时附带） */
-.primary-editor .deepread-md-source,
-.primary-editor pre[data-deepread-md="1"] {
-  background: #f7f8fa !important;
-  border-color: #d9e1ea !important;
+.primary-editor li {
+  line-height: 1.65 !important;
+  margin: 0.42em 0 !important;
+}
+
+.primary-editor li::marker {
+  color: var(--dr-accent);
+}
+
+.primary-editor :is(li, blockquote, td, th) > :last-child {
+  margin-bottom: 0 !important;
+}
+
+.primary-editor blockquote {
+  margin: 1em 0 0.7em !important;
+  padding: 0.5em 0.85em !important;
+  border-inline-start: 3px solid var(--dr-violet) !important;
+  background: var(--dr-quote) !important;
+  color: var(--dr-heading) !important;
+}
+
+.primary-editor :is(pre, code) {
+  font-family: ui-monospace, Consolas, monospace !important;
+  font-size: 0.92em !important;
+  background: var(--dr-tint) !important;
+  border-radius: 3px;
+}
+
+.primary-editor pre {
+  white-space: pre-wrap !important;
+  padding: 0.65em 0.8em !important;
+  line-height: 1.5 !important;
+}
+
+.primary-editor table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95em;
+  margin: 0.75em 0;
+}
+
+.primary-editor :is(th, td) {
+  border: 1px solid var(--dr-rule) !important;
+  padding: 0.35em 0.55em !important;
+  vertical-align: top;
+}
+
+.primary-editor th {
+  color: var(--dr-heading);
+  background: var(--dr-tint) !important;
+}
+
+.primary-editor hr {
+  border: 0 !important;
+  border-top: 1px solid var(--dr-rule) !important;
+  margin: 1em 0 !important;
 }

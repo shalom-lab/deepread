@@ -105,9 +105,7 @@ DeepRead = {
 			"get-pdf-fail": "\u83b7\u53d6\u9644\u4ef6\u5931\u8d25: ",
 			"default-preset-name": "\u6df1\u5ea6\u9605\u8bfb",
 			"default-preset-prompt": "\u8bf7\u4ed4\u7ec6\u9605\u8bfb\u8fd9\u7bc7\u8bba\u6587\uff0c\u5e76\u6309\u4ee5\u4e0b\u7ed3\u6784\u603b\u7ed3\uff1a\n1. \u7814\u7a76\u80cc\u666f\u4e0e\u65f6\u95f4\u5730\u70b9\n2. \u6838\u5fc3\u95ee\u9898\u4e0e\u7814\u7a76\u76ee\u7684\n3. \u5173\u952e\u7ed3\u679c\u4e0e\u6570\u636e\n4. \u53ef\u501f\u9274\u7684\u7814\u7a76\u65b9\u6cd5\n5. \u8bba\u6587\u7684\u4eae\u70b9\u4e0e\u4e0d\u8db3\n\u8bf7\u4f7f\u7528\u4e2d\u6587\uff0c\u8bed\u8a00\u4e13\u4e1a\u7b80\u6d01\u3002",
-			"alert-copy-ok": "\u590d\u5236\u6210\u529f \u2705",
-			"note-md-summary": "Markdown \u539f\u6587\uff08\u5c55\u5f00\u540e\u5168\u9009\u590d\u5236\uff09",
-			"note-md-hint": "\u7b14\u8bb0\u540c\u65f6\u4fdd\u5b58\u4e86 HTML \u6392\u7248\u4e0e Markdown \u539f\u6587\u3002Zotero \u7b14\u8bb0\u4e0d\u5141\u8bb8 JS\uff0c\u65e0\u6cd5\u505a\u4e00\u952e\u590d\u5236\uff1b\u8bf7\u5c55\u5f00\u4e0b\u65b9\u539f\u6587\u540e\u624b\u52a8\u5168\u9009\u590d\u5236\u3002",
+			"alert-copy-ok": "\u590d\u5236\u6210\u529f \u2705"
 		},
 		en: {
 			"star-project": "Star DeepRead on GitHub ↗",
@@ -174,9 +172,7 @@ DeepRead = {
 			"get-pdf-fail": "Failed to get attachment: ",
 			"default-preset-name": "Deep Read",
 			"default-preset-prompt": "Please thoroughly read this paper and summarize it with the following structure:\n1. Research background\n2. Core problems and objectives\n3. Key results and data\n4. Methods worth adopting\n5. Highlights and limitations\nPlease use concise professional language.",
-			"alert-copy-ok": "Copied successfully ✅",
-			"note-md-summary": "Markdown source (expand, select all, copy)",
-			"note-md-hint": "This note stores both HTML layout and Markdown source. Zotero notes block JavaScript, so use the section below to copy Markdown manually.",
+			"alert-copy-ok": "Copied successfully ✅"
 		}
 	},
 
@@ -284,45 +280,6 @@ DeepRead = {
 			.replace(/&quot;/g, '"')
 			.replace(/&#39;/g, "'")
 			.replace(/&amp;/g, "&");
-	},
-
-	/**
-	 * 组装 Zotero 富文本笔记：HTML 排版 + 可折叠 Markdown 原文（便于复制/以后提取）
-	 * 说明：Zotero 笔记会剥离 JS，无法做真正的一键复制或 HTML/MD 动态切换。
-	 */
-	_buildDeepReadNoteHTML({ noteTitle, itemTitle, markdown, footer, turns }) {
-		const md = String(markdown || "");
-		const index = turns ? ' data-deepread-turns="' + this._escapeHTML(JSON.stringify(turns)) + '"' : "";
-		const htmlBody = this._markdownToHTML(md);
-		const escapedMd = this._escapeHTML(md);
-		const hint = this._escapeHTML(this.getString("note-md-hint"));
-		const summary = this._escapeHTML(this.getString("note-md-summary"));
-		return (
-			`<div data-schema-version="9">` +
-			`<h1>${this._escapeHTML(noteTitle)}</h1>` +
-			`<p><strong>Item:</strong> ${this._escapeHTML(itemTitle || "")}</p>` +
-			`<p><em>${hint}</em></p>` +
-			`<hr/>` +
-			`<div class="deepread-note-html" data-deepread="html">${htmlBody}</div>` +
-			`<hr/>` +
-			`<details class="deepread-note-md" data-deepread="md">` +
-			`<summary><strong>${summary}</strong></summary>` +
-			`<pre class="deepread-md-source" data-deepread-md="1"${index} style="white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;">${escapedMd}</pre>` +
-			`</details>` +
-			(footer ? `<p><em>${this._escapeHTML(footer)}</em></p>` : "") +
-			`</div>`
-		);
-	},
-
-	/** 从 DeepRead 笔记 HTML 中提取 Markdown 原文（优先 data-deepread-md 区块） */
-	_extractMarkdownFromNoteHTML(noteHTML) {
-		const html = String(noteHTML || "");
-		const m = html.match(/data-deepread-md\s*=\s*["']1["'][^>]*>([\s\S]*?)<\/pre>/i);
-		if (m && m[1] != null) return this._unescapeHTML(m[1]);
-		// 兼容旧版：整段 <pre> 纯文本笔记
-		const legacy = html.match(/<pre[^>]*>([\s\S]*?)<\/pre>/i);
-		if (legacy && legacy[1] != null) return this._unescapeHTML(legacy[1]);
-		return "";
 	},
 
 	_katex: null,
@@ -3789,11 +3746,21 @@ DeepRead = {
 	// ──────────────────────────────────────────────
 	// 存为 Zotero 笔记
 	// ──────────────────────────────────────────────
-	_readingNoteMarkdown(messages) {
-		return messages.filter(Boolean).map(msg => {
-			const label = msg.role === "user" ? this.getString("role-user") : "AI";
-			return `**${label}**\n\n${msg.content}`;
-		}).join("\n\n---\n\n");
+	_buildDeepReadNoteHTML({ noteTitle, messages, sync = false }) {
+		// Keep original turns only on managed notes, outside the visible/copyable text.
+		if (!this._marked && globalThis.Zotero?.getMainWindow) this._ensureMarked(Zotero.getMainWindow()?.document);
+		const turns = sync ? messages.map(({ role, content, model }) =>
+			[role, this._xmlText(content).replace(/\r\n?/g, "\n"), model || ""]) : null;
+		const data = turns ? ' data-deepread-turns="' + this._escapeHTML(JSON.stringify(turns)) + '"' : "";
+		const body = messages.map(({ role, content }, i) => {
+			if (role !== "user") return this._markdownToHTML(content);
+			const prompt = content.trim().replace(/\r\n?/g, "\n");
+			if (messages[i + 1]?.role === "assistant" &&
+				Object.values(this._strings).some(dict => dict["default-preset-prompt"] === prompt)) return "";
+			return "<blockquote>" + this._markdownToHTML(content) + "</blockquote>";
+		}).join("");
+		return '<div data-schema-version="9"><h1>' + this._escapeHTML(noteTitle) +
+			'</h1><div' + data + '>' + body + '</div></div>';
 	},
 
 	// Only the auto-sync note is an import source. Manually exported excerpts may
@@ -3814,6 +3781,16 @@ DeepRead = {
 	},
 
 	_readingNoteMessages(html) {
+		const data = html.match(/<div\s+data-deepread-turns=["']([^"']*)["']/i);
+		if (data) {
+			const rows = JSON.parse(this._unescapeHTML(data[1]));
+			if (!Array.isArray(rows) || !rows.every(row => Array.isArray(row) && row.length === 3 &&
+				["user", "assistant"].includes(row[0]) && typeof row[1] === "string" && row[1].trim() &&
+				typeof row[2] === "string")) return null;
+			return rows.map(([role, content, model]) => role === "assistant" && model
+				? { role, content, model } : { role, content });
+		}
+		// Legacy notes stored the transcript in a visible Markdown appendix.
 		const source = html.match(/<pre\b([^>]*\bdata-deepread-md\s*=\s*["']1["'][^>]*)>([\s\S]*?)<\/pre>/i);
 		if (!source) return null;
 		const md = this._unescapeHTML(source[2].replace(/<br\s*\/?>/gi, "\n")).replace(/\r\n?/g, "\n");
@@ -3946,13 +3923,8 @@ DeepRead = {
 			note.parentID = parent.id;
 			note.addTag("DeepRead/AutoSync", 1);
 		}
-		const zh = this._locale === "zh";
 		const html = this._buildDeepReadNoteHTML({
-			noteTitle: this._readingNoteTitle(parent),
-			itemTitle: parent.getField("title"),
-			markdown: this._readingNoteMarkdown(history),
-			turns: history.map(m => [this._xmlText(m.content).replace(/\r\n?/g, "\n").length, m.model || ""]),
-			footer: (zh ? "更新时间：" : "Updated: ") + new Date().toLocaleString(zh ? "zh-CN" : "en-US")
+			noteTitle: this._readingNoteTitle(parent), messages: history, sync: true
 		});
 		note.setNote(html);
 		await note.saveTx();
@@ -3982,18 +3954,12 @@ DeepRead = {
 		}
 
 		const history = this.chatHistory.get(this._getHistoryKey(topItem)) || [];
-		const markdown = this._readingNoteMarkdown(checked.sort((a, b) => a - b).map(idx => history[idx]));
+		const messages = checked.sort((a, b) => a - b).map(idx => history[idx]).filter(Boolean);
 
 		const now = new Date();
 		const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-		const title = item.getField && item.getField("title") || this.getString("untitled-item");
-
 		const noteTitle = this._locale === 'zh' ? `AI 阅读笔记 - ${dateStr}` : `AI Reading Note - ${dateStr}`;
-		const noteContent = this._buildDeepReadNoteHTML({
-			noteTitle,
-			itemTitle: title,
-			markdown
-		});
+		const noteContent = this._buildDeepReadNoteHTML({ noteTitle, messages });
 
 		try {
 			const note = new Zotero.Item("note");
@@ -4221,7 +4187,7 @@ DeepRead = {
 		const popup = create("menupopup");
 		const copy = create("menuitem");
 		copy.id = "deepread-menuitem-copy-file";
-		copy.setAttribute("label", this._locale === "zh" ? "复制附件文件" : "Copy Attachment File");
+		copy.setAttribute("label", this._locale === "zh" ? "复制文件" : "Copy Files");
 		copy.disabled = true;
 		popup.appendChild(copy);
 		el.appendChild(popup);
@@ -4233,8 +4199,8 @@ DeepRead = {
 			state.items = [];
 			copy.disabled = true;
 			el.hidden = false;
-			copy.setAttribute("label", this._locale === "zh" ? "复制附件文件" : "Copy Attachment Files");
-			copy.setAttribute("tooltiptext", this._locale === "zh" ? "所选内容中没有可复制的本地附件文件" : "No local attachment files in the selection");
+			copy.setAttribute("label", this._locale === "zh" ? "复制文件" : "Copy Files");
+			copy.setAttribute("tooltiptext", this._locale === "zh" ? "所选内容中没有可复制的笔记或本地文件" : "No notes or local files in the selection");
 			const selected = this._selectedItems(this._getPane(window));
 			if (!selected?.length || state.busy) return;
 			state.items = selected.slice();
@@ -4242,15 +4208,15 @@ DeepRead = {
 				const files = await this._collectAttachmentClipboardFiles(state.items);
 				if (generation !== state.generation) return;
 				if (!files.length) return;
-				copy.setAttribute("label", this._locale === "zh" ? `复制 ${files.length} 个附件文件` : `Copy ${files.length} Attachment File(s)`);
+				copy.setAttribute("label", this._locale === "zh" ? `复制 ${files.length} 个文件` : `Copy ${files.length} File(s)`);
 				if (files.length > 1 && !Zotero.isWin) {
-					copy.setAttribute("tooltiptext", this._locale === "zh" ? "批量复制附件目前支持 Windows" : "Copying multiple attachments currently requires Windows");
+					copy.setAttribute("tooltiptext", this._locale === "zh" ? "批量复制目前支持 Windows" : "Copying multiple files currently requires Windows");
 					return;
 				}
 				copy.disabled = false;
 				copy.setAttribute("tooltiptext", this._locale === "zh"
-					? "复制所选附件及文献条目下的本地文件；自动跳过笔记、网页链接和缺失文件"
-					: "Copy local files from selected attachments and papers; skip notes, web links and missing files");
+					? "复制本地附件，选中的笔记会保存为 Markdown 文件"
+					: "Copy local attachments and export selected notes as Markdown files");
 			} catch (e) {
 				this.log("attachment clipboard availability: " + (e.message || e));
 			}
@@ -4272,7 +4238,7 @@ DeepRead = {
 			}
 			try {
 				const notice = new Zotero.ProgressWindow({ window });
-				notice.changeHeadline(this._locale === "zh" ? `已复制 ${count} 个附件文件` : `${count} attachment file(s) copied`);
+				notice.changeHeadline(this._locale === "zh" ? `已复制 ${count} 个文件` : `${count} file(s) copied`);
 				notice.show();
 				notice.startCloseTimer(1800);
 			} catch (e) { this.log("attachment clipboard notice: " + (e.message || e)); }
@@ -4304,7 +4270,7 @@ DeepRead = {
 		for (const item of items) {
 			if (!item || item.deleted) continue;
 			try {
-				if (item.isFileAttachment?.()) attachments.set(item.id, item);
+				if (item.isFileAttachment?.() || item.isNote?.()) attachments.set(item.id, item);
 				else if (item.isRegularItem?.()) for (const id of item.getAttachments()) {
 					if (!attachments.has(id)) attachments.set(id, null);
 				}
@@ -4315,8 +4281,12 @@ DeepRead = {
 		const entries = [...attachments];
 		const batchSize = 16;
 		for (let i = 0; i < entries.length; i += batchSize) {
-			const results = await Promise.allSettled(entries.slice(i, i + batchSize).map(async ([id, item]) =>
-				this._attachmentClipboardFile(item || await Zotero.Items.getAsync(id))));
+			const results = await Promise.allSettled(entries.slice(i, i + batchSize).map(async ([id, item]) => {
+				if (!item?.isNote?.()) return this._attachmentClipboardFile(item || await Zotero.Items.getAsync(id));
+				await item.loadDataType("note");
+				if (item.deleted || !item.getNote().replace(/<[^>]*>|&nbsp;/gi, "").trim()) return null;
+				return { note: item };
+			}));
 			for (const result of results) {
 				if (result.status === "rejected") {
 					this.log("attachment clipboard skipped file: " + result.reason);
@@ -4324,19 +4294,63 @@ DeepRead = {
 				}
 				const file = result.value;
 				if (!file) continue;
-				const key = Zotero.isWin ? file.path.toLowerCase() : file.path;
+				const key = file.note || (Zotero.isWin ? file.path.toLowerCase() : file.path);
 				if (!files.has(key)) files.set(key, file);
 			}
 		}
 		return [...files.values()];
 	},
 
+	async _noteClipboardFile(note) {
+		// Use Zotero's own Markdown exporter, including edits to the visible note.
+		// Strip the legacy duplicate appendix and its instructions from the export only.
+		const html = note.getNote();
+		let source = note;
+		if (html.includes('data-deepread="md"')) {
+			source = new Zotero.Item("note");
+			source.libraryID = note.libraryID;
+			source.setNote(html
+				.replace(/<hr\s*\/?>\s*<details\b[^>]*data-deepread="md"[^>]*>[\s\S]*?<\/details>/i, "")
+				.replace(/<p><em>[^<]*Markdown[^<]*<\/em><\/p>\s*<hr\s*\/?>/i, ""));
+		}
+		await Zotero.Translators.init();
+		const exportNote = new Zotero.Translate.Export();
+		exportNote.setItems([source]);
+		exportNote.setTranslator(Zotero.Translators.TRANSLATOR_ID_NOTE_MARKDOWN);
+		exportNote.setDisplayOptions({ includeAppLinks: false });
+		await exportNote.translate();
+		const text = exportNote.string?.trim();
+		if (!text || note.deleted) return null;
+		const file = Zotero.getTempDirectory();
+		let name = Zotero.File.getValidFileName(note.getNoteTitle() || "Note").replace(/\.md$/i, "");
+		if (!name || /^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(name)) name = "Note " + name;
+		file.append(Zotero.File.truncateFileName(name + ".md", 120));
+		file.createUnique(Components.interfaces.nsIFile.NORMAL_FILE_TYPE, 0o600);
+		await IOUtils.writeUTF8(file.path, text + "\n");
+		return file;
+	},
+
 	async _copyAttachmentFiles(items) {
-		// Refresh the captured selection at command time; copy every file still available.
-		const files = await this._collectAttachmentClipboardFiles(items);
+		// Resolve again at command time. Opening the menu never writes a temporary file.
+		const files = [];
+		let exportFailed = false;
+		for (const entry of await this._collectAttachmentClipboardFiles(items)) {
+			if (!entry.note) files.push(entry);
+			else {
+				try {
+					const file = await this._noteClipboardFile(entry.note);
+					if (file) files.push(file);
+				} catch (e) {
+					exportFailed = true;
+					this.log("note clipboard export: " + e.message);
+				}
+			}
+		}
+		if (!files.length && exportFailed) throw new Error(this._locale === "zh"
+			? "笔记导出失败，请检查 Zotero 的 Markdown 导出器。" : "Could not export the note. Check Zotero’s Markdown translator.");
 		if (!files.length) throw new Error(this._locale === "zh"
-			? "所选内容中没有可复制的本地附件文件。"
-			: "No local attachment files are available in the selection.");
+			? "所选内容中没有可复制的笔记或本地文件。"
+			: "No notes or local files are available in the selection.");
 		if (Zotero.isWin || files.length > 1) {
 			await this._copyWindowsAttachmentFiles(files);
 			return files.length;
@@ -4354,7 +4368,7 @@ DeepRead = {
 
 	async _copyWindowsAttachmentFiles(files) {
 		if (!Zotero.isWin) throw new Error(this._locale === "zh"
-			? "批量复制附件目前支持 Windows。" : "Copying multiple attachments currently requires Windows.");
+			? "批量复制目前支持 Windows。" : "Copying multiple files currently requires Windows.");
 		// Write one native CF_HDROP block for the whole batch. Windows owns the
 		// allocated block after SetClipboardData succeeds; no helper process is needed.
 		const { ctypes } = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
@@ -4362,8 +4376,8 @@ DeepRead = {
 		let kernel, owner, memory, opened = false, transferred = false;
 		let close, free;
 		const fail = () => new Error(this._locale === "zh"
-			? "无法复制附件文件，剪贴板可能正被占用，请稍后重试。"
-			: "Could not copy attachment files. The clipboard may be busy; please try again.");
+			? "无法复制文件，剪贴板可能正被占用，请稍后重试。"
+			: "Could not copy files. The clipboard may be busy; please try again.");
 		try {
 			kernel = ctypes.open("kernel32.dll");
 			const abi = ctypes.winapi_abi, ptr = ctypes.voidptr_t, uint = ctypes.uint32_t, int = ctypes.int32_t;
